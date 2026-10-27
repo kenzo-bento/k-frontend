@@ -1,0 +1,611 @@
+/* ==========================================================
+   Header
+   ========================================================== */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+
+  padding: 16px clamp(20px, 5vw, 40px);
+
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(140%) blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.logo:hover {
+  opacity: 0.6;
+}
+
+.tagline {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-link,
+.settings-button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  cursor: pointer;
+
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.nav-link:hover,
+.settings-button:hover {
+  color: var(--text);
+  background: var(--ring);
+}
+
+.nav-link.active {
+  color: var(--text);
+  background: var(--ring);
+}
+
+/* ==========================================================
+   Inbox layout
+   ========================================================== */
+
+.inbox-page {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: clamp(48px, 9vh, 96px) 24px 96px;
+}
+
+.inbox-page h1 {
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.inbox-subtitle {
+  margin-top: 10px;
+  margin-bottom: 32px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+/* ==========================================================
+   Calendar layout
+   ========================================================== */
+
+.calendar-page {
+  flex: 1;
+  width: 100%;
+  /* Wider than --content: a week grid needs the horizontal room. */
+  max-width: 1040px;
+  margin: 0 auto;
+  /* No page title here, so the page starts closer to the header than
+     the inbox does; the calendar's own toolbar provides the heading. */
+  padding: clamp(24px, 4vh, 40px) 24px 96px;
+
+  /* Map the FullCalendar v7 theme palette onto the app palette so the
+     grid picks up the shared colors, including dark mode. */
+  --fc-classic-background: var(--surface);
+  --fc-classic-faint: var(--ring);
+  --fc-classic-muted: var(--ring);
+  --fc-classic-strong: var(--border);
+
+  --fc-classic-border: var(--border);
+  --fc-classic-strong-border: var(--border-strong);
+
+  --fc-classic-foreground: var(--text);
+  --fc-classic-muted-foreground: var(--text-muted);
+  --fc-classic-faint-foreground: var(--text-subtle);
+
+  --fc-classic-primary: var(--accent);
+  --fc-classic-primary-foreground: var(--accent-contrast);
+  --fc-classic-event: var(--accent);
+  --fc-classic-event-contrast: var(--accent-contrast);
+
+  --fc-classic-button: transparent;
+  --fc-classic-button-border: var(--border);
+  --fc-classic-button-strong: var(--ring);
+  --fc-classic-button-strong-border: var(--border-strong);
+  --fc-classic-button-foreground: var(--text);
+  --fc-classic-button-outline: var(--border-strong);
+
+  --fc-classic-today: var(--ring);
+  --fc-classic-highlight: var(--ring);
+  --fc-classic-now: var(--text-muted);
+}
+
+.calendar-note {
+  margin-top: 0;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.calendar-card {
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ==========================================================
+   Prompt composer
+   ========================================================== */
+
+.task-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+
+  padding: 8px 8px 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.task-input:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 4px var(--ring);
+}
+
+/* Textarea on the left, upload button pinned top-right */
+.task-input-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.task-textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px; /* exactly one line */
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 6px 0;
+
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--text);
+  scrollbar-width: thin;
+}
+
+.task-textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+
+/* ==========================================================
+   Circular upload button
+   ========================================================== */
+
+.submit-circle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+  margin-top: 1px;
+  padding: 0;
+
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  cursor: pointer;
+
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.submit-circle:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.submit-circle:disabled {
+  background: var(--ring);
+  color: var(--text-subtle);
+  cursor: not-allowed;
+}
+
+.loading-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================
+   Task list
+   ========================================================== */
+
+.task-list,
+.task-list-empty {
+  margin-top: 40px;
+}
+
+.task-list-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+  margin-bottom: 12px;
+}
+
+.task-list-header h2 {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.task-list-header span {
+  font-size: 12px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-list-items {
+  display: flex;
+  flex-direction: column;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+
+  transition: background 0.15s ease;
+}
+
+.task-item:last-child {
+  border-bottom: none;
+}
+
+.task-item:hover {
+  background: var(--ring);
+}
+
+.task-checkbox {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  padding: 0;
+
+  background: transparent;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--accent-contrast);
+  cursor: pointer;
+
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.task-checkbox:hover {
+  border-color: var(--text-muted);
+}
+
+.task-checkbox[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.task-item-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.task-name {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+
+  transition: color 0.15s ease;
+}
+
+.task-details {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.task-time {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-item.completed .task-name {
+  color: var(--text-subtle);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--border-strong);
+}
+
+.task-item.completed .task-details,
+.task-item.completed .task-time {
+  color: var(--text-subtle);
+  opacity: 0.7;
+}
+
+.task-list-empty {
+  padding: 28px 20px;
+
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+
+  font-size: 14px;
+  color: var(--text-subtle);
+  text-align: center;
+}
+
+/* ==========================================================
+   Auth (login / register)
+   ========================================================== */
+
+.auth-page {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: clamp(48px, 9vh, 96px) 24px 96px;
+}
+
+.auth-header {
+  margin-bottom: clamp(32px, 6vh, 48px);
+}
+
+.auth-brand {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+
+.auth-tagline {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+.auth-title {
+  margin-bottom: 20px;
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.auth-field input {
+  width: 100%;
+  padding: 10px 12px;
+
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+
+  font-size: 15px;
+  color: var(--text);
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.auth-field input::placeholder {
+  color: var(--text-subtle);
+}
+
+.auth-field input:focus {
+  outline: none;
+  border-color: var(--text-muted);
+  box-shadow: 0 0 0 4px var(--ring);
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px 16px;
+
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  transition: background 0.15s ease;
+}
+
+.auth-submit:hover {
+  background: var(--accent-hover);
+}
+
+.auth-switch {
+  margin-top: 20px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.auth-switch button {
+  padding: 0;
+  border: none;
+  background: transparent;
+
+  font: inherit;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  transition: opacity 0.15s ease;
+}
+
+.auth-switch button:hover {
+  opacity: 0.6;
+}
+
+/* ==========================================================
+   Preferences
+   ========================================================== */
+
+@media (max-width: 560px) {
+  .tagline {
+    display: none;
+  }
+
+  .inbox-page {
+    padding: 40px 20px 72px;
+  }
+
+  .calendar-page {
+    padding: 24px 20px 72px;
+  }
+
+  .calendar-card {
+    padding: 8px;
+  }
+
+  .task-input {
+    padding: 8px 8px 12px 14px;
+  }
+
+  .task-list,
+  .task-list-empty {
+    margin-top: 32px;
+  }
+
+  .task-item {
+    padding: 12px 14px;
+  }
+
+  .auth-page {
+    padding: 40px 20px 72px;
+  }
+
+  .auth-form {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
