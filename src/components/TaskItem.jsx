@@ -36,9 +36,6 @@ function TaskItem({ task, onToggle }) {
 
       <div className="task-item-content">
         <span className="task-name">{task.name}</span>
-        {task.details && (
-          <p className="task-details">{task.details}</p>
-        )}
         {task.start_time && (
           <time className="task-time" dateTime={task.start_time}>
             {startTimeFormat.format(new Date(task.start_time))}
