@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8000";
+const API_URL = "https://k-backend-9o80.onrender.com";
 
 export async function sign_up({ profile, token }){
     const response = await fetch(`${API_URL}/profile/onboarding`, {

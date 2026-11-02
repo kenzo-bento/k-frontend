@@ -8,7 +8,7 @@ Sentry.init({
   integrations: [Sentry.browserTracingIntegration()],
   tracesSampleRate: 0.5,
   // Send trace headers to the backend so browser and API traces link up.
-  tracePropagationTargets: [/^http:\/\/localhost:8000/],
+  tracePropagationTargets: [/^https:\/\/k-backend-9o80\.onrender\.com/],
   // Requests carry bearer tokens and the login form sends a password, so
   // nothing identifying or request-level is collected, as on the backend.
   dataCollection: {

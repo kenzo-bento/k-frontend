@@ -1,9 +1,8 @@
 // The OAuth flow ties itself to the browser with a cookie set by /google/connect
-// and read by /google/callback. The callback lives at localhost:8000 (the
-// GOOGLE_REDIRECT_URI), so these calls must use the same host: a cookie set
-// for 127.0.0.1 would never reach localhost, and the browser refuses to store
-// it from 127.0.0.1 anyway because that is a different site from localhost:5173.
-const API_URL = "http://localhost:8000";
+// and read by /google/callback. The callback lives on the backend host (the
+// GOOGLE_REDIRECT_URI), so these calls must use that same host or the cookie
+// set here will never reach the callback.
+const API_URL = "https://k-backend-9o80.onrender.com";
 
 export async function connect_google({ token }) {
   const response = await fetch(`${API_URL}/google/connect`, {
