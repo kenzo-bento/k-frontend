@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/user/",
+      "destination": "https://k-backend-9o80.onrender.com/user/"
+    },
+    {
+      "source": "/:prefix(user|task|profile|prompt|google)/:path+",
+      "destination": "https://k-backend-9o80.onrender.com/:prefix/:path+"
+    },
+    {
+      "source": "/:prefix(user|task|profile|prompt|google)",
+      "destination": "https://k-backend-9o80.onrender.com/:prefix"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
