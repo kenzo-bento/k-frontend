@@ -1,4 +1,4 @@
-const API_URL = "https://k-backend-9o80.onrender.com";
+const API_URL = import.meta.env.VITE_API_URL;
 
 export async function login(username, password) {
   const formData = new URLSearchParams();

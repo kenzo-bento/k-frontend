@@ -2,7 +2,7 @@
 // and read by /google/callback. The callback lives on the backend host (the
 // GOOGLE_REDIRECT_URI), so these calls must use that same host or the cookie
 // set here will never reach the callback.
-const API_URL = "https://k-backend-9o80.onrender.com";
+const API_URL = import.meta.env.VITE_API_URL;
 
 export async function connect_google({ token }) {
   const response = await fetch(`${API_URL}/google/connect`, {
