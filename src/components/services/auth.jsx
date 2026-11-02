@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "http://localhost:8000";
 
 export async function login(username, password) {
   const formData = new URLSearchParams();
@@ -41,6 +41,23 @@ export async function register(userData) {
     throw new Error(
       data?.detail ?? `Registration failed: ${response.status}`
     );
+  }
+
+  return data;
+}
+
+export async function get_me({ token }) {
+  const response = await fetch(`${API_URL}/user/me`, {
+    method: "GET",
+    headers: { "Authorization": `Bearer ${token}` },
+  });
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const error = new Error(data?.detail ?? `Loading account failed: ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
 
   return data;

@@ -1,24 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowUpIcon, SparkleIcon } from "./icons";
 
-function UploadIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 19V5" />
-      <path d="M5 12l7-7 7 7" />
-    </svg>
-  );
-}
+const EXAMPLES = [
+  "Study for my biology exam on Thursday",
+  "Gym three times this week, evenings",
+  "Call mom tomorrow after lunch",
+];
 
+/** The prompt composer: describe work in plain language and K. plans it. */
 export default function TaskInput({ onSubmitPrompt, isLoading }) {
   const [prompt, setPrompt] = useState("");
   const textareaRef = useRef(null);
@@ -53,27 +42,51 @@ export default function TaskInput({ onSubmitPrompt, isLoading }) {
     setPrompt("");
   }
 
+  const canSubmit = prompt.trim() && !isLoading;
+
   return (
-    <form className="task-input" onSubmit={handleSubmit}>
-      <div className="task-input-row">
+    <form className="composer" onSubmit={handleSubmit}>
+      <div className="composer-field">
+        <SparkleIcon className="composer-icon" />
         <textarea
           ref={textareaRef}
-          className="task-textarea"
+          className="composer-textarea"
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="What's on your mind?"
+          placeholder="What do you need to get done?"
+          aria-label="Describe what you need to do"
           rows={1}
         />
-
         <button
           type="submit"
-          className="submit-circle"
-          aria-label={isLoading ? "Processing" : "Add to inbox"}
-          disabled={!prompt.trim() || isLoading}
+          className="composer-submit"
+          aria-label={isLoading ? "Planning" : "Plan it"}
+          disabled={!canSubmit}
         >
-          {isLoading ? <span className="loading-spinner" /> : <UploadIcon />}
+          {isLoading ? <span className="spinner" /> : <ArrowUpIcon />}
         </button>
+      </div>
+
+      <div className="composer-footer">
+        <div className="composer-examples">
+          {EXAMPLES.map((example) => (
+            <button
+              key={example}
+              type="button"
+              className="composer-example"
+              onClick={() => {
+                setPrompt(example);
+                textareaRef.current?.focus();
+              }}
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+        <span className="composer-hint">
+          <span className="kbd">Enter</span> to plan
+        </span>
       </div>
     </form>
   );

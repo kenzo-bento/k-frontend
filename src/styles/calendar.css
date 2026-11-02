@@ -1,0 +1,424 @@
+/* ==========================================================
+   Calendar
+   FullCalendar v7 renders only structure (skeleton.css); every visual
+   rule here hangs off the class hooks passed in CalendarPage.
+   ========================================================== */
+
+.page-calendar {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 0;
+}
+
+.cal-toolbar {
+  flex-shrink: 0;
+}
+
+.cal-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cal-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-loading {
+  color: var(--text-3);
+}
+
+.cal-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.cal-nav {
+  display: flex;
+  gap: 2px;
+}
+
+.cal-error {
+  margin: 12px var(--page-x) 0;
+}
+
+/* The grid takes every remaining pixel and scrolls inside itself. */
+.cal {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--page-x) 0 calc(var(--page-x) - 8px);
+
+  --cal-hour: 56px;
+  --cal-line: var(--line);
+  --cal-line-faint: color-mix(in srgb, var(--line) 55%, transparent);
+
+  /* skeleton.css reads a few custom properties */
+  --fc-border-color: var(--cal-line);
+}
+
+.cal .cal-view {
+  border: none;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+/* --- Header row (weekday + date) --- */
+
+.cal .cal-table-header {
+  background: var(--canvas);
+}
+
+.cal .cal-day-header {
+  padding: 10px 0 10px;
+  border-bottom: 1px solid var(--cal-line);
+}
+
+.cal-day-head {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--r);
+}
+
+.cal-dow {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.cal-dom {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cal-day-head.is-today .cal-dom {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.cal-day-head.is-today .cal-dow {
+  color: var(--accent-text);
+}
+
+/* --- Time axis --- */
+
+.cal .cal-slot-header {
+  border: none;
+  vertical-align: top;
+}
+
+/* FullCalendar sizes each slot row from the measured height of the axis
+   label's inner element, so this is what sets the hour height. */
+.cal .cal-slot-header-inner {
+  height: calc(var(--cal-hour) / 2);
+  overflow: visible;
+}
+
+.cal-hour {
+  display: block;
+  padding-right: 10px;
+  /* Sit the label on its hour line, not inside the slot below it. */
+  transform: translateY(-50%);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-3);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* --- Slots and day columns --- */
+
+.cal .cal-slot-lane {
+  border-top: 1px solid var(--cal-line);
+}
+
+.cal .cal-slot-lane.is-half {
+  border-top-color: var(--cal-line-faint);
+  border-top-style: dashed;
+}
+
+.cal .cal-day-lane {
+  border-left: 1px solid var(--cal-line);
+}
+
+.cal .cal-day-lane.is-today {
+  background: color-mix(in srgb, var(--accent) 3%, transparent);
+}
+
+/* --- Now indicator --- */
+
+.cal .cal-now-line {
+  border-top: 2px solid var(--now);
+  z-index: 4;
+}
+
+.cal .cal-now-line::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--now);
+}
+
+.cal .cal-now-header {
+  display: none;
+}
+
+/* --- Events in the time grid --- */
+
+.cal .cal-event {
+  overflow: hidden;
+  margin: 0 3px 1px 2px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--accent-tint-strong);
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+  transition:
+    box-shadow 0.12s ease,
+    filter 0.12s ease;
+}
+
+.cal .cal-event:hover {
+  filter: brightness(0.97) saturate(1.1);
+}
+
+.cal .cal-event-personal {
+  background: var(--personal-tint-strong);
+  box-shadow: inset 3px 0 0 var(--personal);
+  color: var(--personal-text);
+}
+
+.cal .cal-event.is-done {
+  opacity: 0.5;
+}
+
+.cal .cal-event.is-done .cal-event-title {
+  text-decoration: line-through;
+}
+
+.cal .cal-event.is-mirror {
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--shadow-pop);
+}
+
+.cal-event-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  height: 100%;
+  padding: 4px 6px 4px 9px;
+  overflow: hidden;
+}
+
+.cal-event-body.is-short {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+/* In a one-line event the title wins; the time gives way first. */
+.cal-event-body.is-short .cal-event-title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.cal-event-body.is-short .cal-event-time {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.cal-event-title > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-event-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-event-lock {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.cal-event-time {
+  font-size: 11.5px;
+  line-height: 1.3;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+/* --- Month view --- */
+
+.cal .cal-day-cell {
+  border: 1px solid var(--cal-line);
+}
+
+.cal .cal-day-cell.is-other {
+  background: var(--fill);
+}
+
+.cal .cal-day-cell.is-other .cal-month-day {
+  color: var(--text-4);
+}
+
+.cal-month-day {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin: 4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.cal-month-day.is-today {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.cal-dayGridMonth .cal-event {
+  margin: 0 4px 2px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+
+.cal-dayGridMonth .cal-event:hover {
+  background: var(--hover);
+  filter: none;
+}
+
+.cal-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 1px 4px;
+  font-size: 12px;
+}
+
+.cal-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.cal-event-personal .cal-chip-dot {
+  background: var(--personal);
+}
+
+.cal-chip-time {
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+
+.cal-chip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.cal .cal-more {
+  margin: 0 4px;
+  padding: 1px 4px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.cal .cal-more:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .page-calendar {
+    height: calc(100svh - 56px);
+  }
+
+  /* Title on its own line, every control on one row beneath it. */
+  .cal-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .cal-toolbar-right {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .cal-toolbar-right .segmented {
+    margin-left: auto;
+  }
+
+  .cal-toolbar-right .segmented button {
+    padding: 0 9px;
+  }
+
+  .cal-new {
+    width: 28px;
+    padding: 0;
+  }
+
+  .cal-new-label {
+    display: none;
+  }
+
+  .cal {
+    padding: 0 8px 0 0;
+    --cal-hour: 52px;
+  }
+
+  .cal-title {
+    font-size: 16px;
+  }
+}

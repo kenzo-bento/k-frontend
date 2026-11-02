@@ -1,48 +1,55 @@
+import { CheckIcon, LockIcon, PencilIcon } from "./icons";
+import { formatDuration, formatTimeRange } from "../lib/time";
 
-const startTimeFormat = new Intl.DateTimeFormat(undefined, {
-  weekday: "long",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
-function TaskItem({ task, onToggle }) {
+/** One row of the agenda: time, completion, name and what kind of task it is. */
+function TaskItem({ task, onToggle, onOpen }) {
   const isCompleted = task.completed ?? false;
+  const start = new Date(task.start_time);
+  const end = task.end_time ? new Date(task.end_time) : null;
 
   return (
-    <div className={`task-item ${isCompleted ? "completed" : ""}`}>
+    <li className={`task-row${isCompleted ? " is-done" : ""}`}>
+      <span className="task-time tabular">
+        <span>{formatTimeRange(start, end)}</span>
+        {end && <span className="task-duration">{formatDuration(start, end)}</span>}
+      </span>
+
       <button
         type="button"
-        className="task-checkbox"
-        aria-label={isCompleted ? "Mark incomplete" : "Mark complete"}
+        className={`task-check task-check-${task.category}`}
+        aria-label={isCompleted ? `Mark "${task.name}" incomplete` : `Mark "${task.name}" complete`}
         aria-pressed={isCompleted}
-        onClick={() => onToggle(task.id)}
+        onClick={() => onToggle(task)}
       >
-        {isCompleted && (
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m5 12 4 4L19 6" />
-          </svg>
-        )}
+        {isCompleted && <CheckIcon size={12} />}
       </button>
 
-      <div className="task-item-content">
+      <button type="button" className="task-main" onClick={() => onOpen(task)}>
         <span className="task-name">{task.name}</span>
-        {task.start_time && (
-          <time className="task-time" dateTime={task.start_time}>
-            {startTimeFormat.format(new Date(task.start_time))}
-          </time>
-        )}
-      </div>
-    </div>
+        <span className="task-tags">
+          {task.priority >= 4 && <span className="badge badge-high">High priority</span>}
+          {task.fixed && (
+            <span className="badge" title="Fixed: K. won't move this">
+              <LockIcon size={11} />
+              Fixed
+            </span>
+          )}
+          <span className={`badge badge-${task.category}`}>
+            <span className="dot" />
+            {task.category === "personal" ? "Personal" : "Work"}
+          </span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        className="btn btn-ghost btn-icon btn-sm task-edit"
+        onClick={() => onOpen(task)}
+        aria-label={`Edit "${task.name}"`}
+      >
+        <PencilIcon />
+      </button>
+    </li>
   );
 }
 

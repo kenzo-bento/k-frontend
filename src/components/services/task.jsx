@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "http://localhost:8000";
 
 export async function create_task({ input, token }) {
     const response = await fetch(`${API_URL}/prompt`, {
@@ -52,6 +52,28 @@ export async function get_tasks_next_week(token) {
             data?.detail ?? `Failed to fetch tasks: ${response.status}`
         );
     }
+    return data;
+}
+
+// Creates one task directly, without the planner. Fails with the server's
+// message (e.g. which task it overlaps) when the time is taken.
+export async function add_task({ task, token }) {
+    const response = await fetch(`${API_URL}/task`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(task),
+    });
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        const detail = Array.isArray(data?.detail) ? data.detail[0]?.msg : data?.detail;
+        throw new Error(detail ?? `Failed to create task: ${response.status}`);
+    }
+
     return data;
 }
 

@@ -1,42 +1,45 @@
 import { useState } from "react";
 import LoginForm from "../components/LoginForm";
 import RegisterForm from "../components/RegisterForm";
-import "../App.css";
+import AuthLayout from "../components/AuthLayout";
 
 function LoginPage({ onLogin, onRegister, error }) {
   const [isRegistering, setIsRegistering] = useState(false);
 
-  return (
-    <main className="auth-page">
-      <header className="auth-header">
-        <h1 className="auth-brand">K.</h1>
-        <p className="auth-tagline">More with less</p>
-      </header>
-
-      {isRegistering ? (
-        <>
-          <h2 className="auth-title">Create your account</h2>
-          <RegisterForm onRegister={onRegister} />
-          <p className="auth-switch">
+  if (isRegistering) {
+    return (
+      <AuthLayout
+        title="Create your account"
+        subtitle="Tell K. what you need to do. It plans the week around you."
+        footer={
+          <>
             Already have an account?{" "}
-            <button onClick={() => setIsRegistering(false)}>
-              Log in
+            <button type="button" className="link-button" onClick={() => setIsRegistering(false)}>
+              Sign in
             </button>
-          </p>
-        </>
-      ) : (
+          </>
+        }
+      >
+        <RegisterForm onRegister={onRegister} />
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to see your plan."
+      footer={
         <>
-          <h2 className="auth-title">Welcome back</h2>
-          <LoginForm onLogin={onLogin} error = {error} />
-          <p className="auth-switch">
-            Don't have an account?{" "}
-            <button onClick={() => setIsRegistering(true)}>
-              Sign up
-            </button>
-          </p>
+          New to K.?{" "}
+          <button type="button" className="link-button" onClick={() => setIsRegistering(true)}>
+            Create an account
+          </button>
         </>
-      )}
-    </main>
+      }
+    >
+      <LoginForm onLogin={onLogin} error={error} />
+    </AuthLayout>
   );
 }
 

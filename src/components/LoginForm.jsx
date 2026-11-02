@@ -19,44 +19,42 @@ function LoginForm({ onLogin, error }) {
 
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
-      <div className="auth-field">
-        <label htmlFor="username">Username</label>
+      <div className="field">
+        <label className="field-label" htmlFor="username">Username</label>
         <input
+          className="input"
           id="username"
           type="text"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
-          placeholder="Enter your username"
           autoComplete="username"
+          autoFocus
           required
         />
       </div>
 
-      <div className="auth-field">
-        <label htmlFor="password">Password</label>
+      <div className="field">
+        <label className="field-label" htmlFor="password">Password</label>
         <input
+          className="input"
           id="password"
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Enter your password"
           autoComplete="current-password"
           required
         />
       </div>
 
       {error && (
-        <p className="auth-error" role="alert">
+        <p className="notice notice-error" role="alert">
           {error}
         </p>
       )}
 
-      <button
-        className="auth-submit"
-        type="submit"
-        disabled={isLoading}
-      >
-        {isLoading ? "Logging in..." : "Log in"}
+      <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={isLoading}>
+        {isLoading && <span className="spinner" />}
+        {isLoading ? "Signing in…" : "Sign in"}
       </button>
     </form>
   );

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 function RegisterForm({ onRegister }) {
@@ -7,81 +6,79 @@ function RegisterForm({ onRegister }) {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
-    setSuccess("");
     setIsLoading(true);
 
     try {
-      await onRegister({
-        username,
-        email,
-        password,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
-      });
-
-      setSuccess("Account created successfully!");
-      setUsername("");
-      setEmail("");
-      setPassword("");
+      // On success the app signs the new account in and moves on.
+      await onRegister({ username, email, password, timezone });
     } catch (err) {
       setError(err.message || "Registration failed.");
-    } finally {
       setIsLoading(false);
     }
   }
 
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
-      <div className="auth-field">
-        <label htmlFor="username">Username</label>
+      <div className="field">
+        <label className="field-label" htmlFor="username">Username</label>
         <input
+          className="input"
           id="username"
           type="text"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
-          placeholder="Choose a username"
           autoComplete="username"
+          autoFocus
           required
         />
       </div>
 
-      <div className="auth-field">
-        <label htmlFor="email">Email</label>
+      <div className="field">
+        <label className="field-label" htmlFor="email">Email</label>
         <input
+          className="input"
           id="email"
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="Enter your email"
           autoComplete="email"
           required
         />
       </div>
 
-      <div className="auth-field">
-        <label htmlFor="password">Password</label>
+      <div className="field">
+        <label className="field-label" htmlFor="password">Password</label>
         <input
+          className="input"
           id="password"
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Create a password"
           autoComplete="new-password"
           minLength={8}
           required
         />
+        <p className="field-hint">At least 8 characters.</p>
       </div>
 
-      {error && <p className="auth-error" role="alert">{error}</p>}
-      {success && <p role="status">{success}</p>}
+      <p className="field-hint">
+        Times will be planned in <strong>{timezone}</strong>.
+      </p>
 
-      <button className="auth-submit" type="submit" disabled={isLoading}>
-        {isLoading ? "Creating account..." : "Create account"}
+      {error && (
+        <p className="notice notice-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={isLoading}>
+        {isLoading && <span className="spinner" />}
+        {isLoading ? "Creating account…" : "Create account"}
       </button>
     </form>
   );
