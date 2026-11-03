@@ -1,0 +1,172 @@
+/* ==========================================================
+   K. design tokens: ink and highlighter. See DESIGN.md.
+   ========================================================== */
+
+:root {
+  /* Paper */
+  --paper: #ffffff;
+  --canvas: #f4f5f8;
+  --sunken: #eceef3;
+  --hover: rgba(23, 32, 54, 0.05);
+  --press: rgba(23, 32, 54, 0.09);
+
+  /* Ink */
+  --ink: #172036;
+  --ink-2: #454d65;
+  --ink-3: #686f86;
+  --ink-4: #a2a7b7;
+
+  --line: #e3e5ec;
+  --line-2: #d0d4de;
+
+  --primary: var(--ink);
+  --primary-hover: #28324f;
+  --on-primary: #ffffff;
+
+  /* Highlighter */
+  --hl: #ffe45c;
+  --hl-soft: rgba(255, 228, 92, 0.45);
+  /* A stroke behind text: solid on paper, translucent on dark ink. */
+  --hl-mark: #ffe45c;
+
+  --work-fill: #fff4bf;
+  --work-fill-strong: #ffe98a;
+  --work-edge: #dcae0b;
+  --work-ink: #4a3900;
+
+  --personal-fill: #d9f5e5;
+  --personal-fill-strong: #b5ecce;
+  --personal-edge: #22a067;
+  --personal-ink: #0d4a2f;
+
+  --done-fill: #eef0f4;
+  --done-edge: #c4c8d3;
+  --done-ink: #686f86;
+
+  /* Status */
+  --danger: #c4343a;
+  --danger-hover: #a92a30;
+  --danger-fill: #fdeced;
+  --success: #1e7a4c;
+  --now: #e5484d;
+
+  /* Night lanes in the calendar */
+  --night: rgba(23, 32, 54, 0.035);
+
+  /* Focus */
+  --ring: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+
+  /* Elevation: floating layers only */
+  --shadow-float:
+    0 0 0 1px rgba(23, 32, 54, 0.07), 0 4px 10px -2px rgba(23, 32, 54, 0.08),
+    0 18px 40px -12px rgba(23, 32, 54, 0.22);
+  --shadow-soft: 0 1px 2px rgba(23, 32, 54, 0.06), 0 0 0 1px rgba(23, 32, 54, 0.06);
+  --scrim: rgba(15, 19, 32, 0.32);
+
+  /* Type */
+  --font-display: "Bricolage Grotesque", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+  --fs-3xl: 34px;
+
+  /* Space (4px grid) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 48px;
+  --s-10: 56px;
+
+  /* Radius: by hierarchy */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-pill: 999px;
+
+  /* Sizing */
+  --control-sm: 30px;
+  --control: 36px;
+  --control-lg: 44px;
+  --header-h: 52px;
+  --header-h-mobile: 48px;
+  --tabbar-h: 60px;
+  --page-x: clamp(16px, 2.6vw, 40px);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151a29;
+    --canvas: #0f1320;
+    --sunken: #1c2234;
+    --hover: rgba(233, 236, 245, 0.06);
+    --press: rgba(233, 236, 245, 0.1);
+
+    --ink: #e9ecf5;
+    --ink-2: #b7bdcd;
+    --ink-3: #8b92a7;
+    --ink-4: #565d73;
+
+    --line: #252b3d;
+    --line-2: #343b52;
+
+    --primary: #e9ecf5;
+    --primary-hover: #ffffff;
+    --on-primary: #121726;
+
+    --hl: #ffe45c;
+    --hl-soft: rgba(255, 228, 92, 0.22);
+    --hl-mark: rgba(255, 228, 92, 0.32);
+
+    --work-fill: rgba(255, 228, 92, 0.12);
+    --work-fill-strong: rgba(255, 228, 92, 0.22);
+    --work-edge: #ffe45c;
+    --work-ink: #fff0a8;
+
+    --personal-fill: rgba(91, 224, 160, 0.11);
+    --personal-fill-strong: rgba(91, 224, 160, 0.2);
+    --personal-edge: #5be0a0;
+    --personal-ink: #bdf5d8;
+
+    --done-fill: #1c2234;
+    --done-edge: #3a4158;
+    --done-ink: #8b92a7;
+
+    --danger: #ff7076;
+    --danger-hover: #ff8a8f;
+    --danger-fill: rgba(255, 112, 118, 0.12);
+    --success: #5be0a0;
+    --now: #ff6b6b;
+
+    --night: rgba(0, 0, 0, 0.18);
+
+    --shadow-float:
+      0 0 0 1px rgba(233, 236, 245, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.4),
+      0 18px 40px -12px rgba(0, 0, 0, 0.6);
+    --shadow-soft: 0 0 0 1px rgba(233, 236, 245, 0.07);
+    --scrim: rgba(5, 7, 14, 0.6);
+
+    color-scheme: dark;
+  }
+}

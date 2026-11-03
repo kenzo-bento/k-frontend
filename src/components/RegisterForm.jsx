@@ -1,4 +1,6 @@
 import { useState } from "react";
+import PasswordInput from "./PasswordInput";
+import { Spinner } from "./ui/controls";
 
 function RegisterForm({ onRegister }) {
   const [username, setUsername] = useState("");
@@ -17,7 +19,7 @@ function RegisterForm({ onRegister }) {
       // On success the app signs the new account in and moves on.
       await onRegister({ username, email, password, timezone });
     } catch (err) {
-      setError(err.message || "Registration failed.");
+      setError(err.message || "The account couldn't be created.");
       setIsLoading(false);
     }
   }
@@ -25,23 +27,29 @@ function RegisterForm({ onRegister }) {
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
       <div className="field">
-        <label className="field-label" htmlFor="username">Username</label>
+        <label className="field-label" htmlFor="username">
+          Username
+        </label>
         <input
-          className="input"
+          className="input input-lg"
           id="username"
           type="text"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           autoFocus
           required
         />
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="email">Email</label>
+        <label className="field-label" htmlFor="email">
+          Email
+        </label>
         <input
-          className="input"
+          className="input input-lg"
           id="email"
           type="email"
           value={email}
@@ -52,22 +60,24 @@ function RegisterForm({ onRegister }) {
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="password">Password</label>
-        <input
-          className="input"
+        <label className="field-label" htmlFor="password">
+          Password
+        </label>
+        <PasswordInput
           id="password"
-          type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="new-password"
           minLength={8}
-          required
+          describedBy="password-hint"
         />
-        <p className="field-hint">At least 8 characters.</p>
+        <p className="field-hint" id="password-hint">
+          At least 8 characters.
+        </p>
       </div>
 
-      <p className="field-hint">
-        Times will be planned in <strong>{timezone}</strong>.
+      <p className="auth-note">
+        Times are planned in <strong>{timezone}</strong>.
       </p>
 
       {error && (
@@ -77,7 +87,7 @@ function RegisterForm({ onRegister }) {
       )}
 
       <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={isLoading}>
-        {isLoading && <span className="spinner" />}
+        {isLoading && <Spinner small />}
         {isLoading ? "Creating account…" : "Create account"}
       </button>
     </form>

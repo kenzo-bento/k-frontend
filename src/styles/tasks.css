@@ -1,0 +1,553 @@
+/* Tasks everywhere: the highlighter skins, agenda rows, the detail sheet. */
+
+/* ---------- Skins ----------
+   Category sets the highlighter; fixed or flexible sets the fill.
+   Used by calendar events, the timeline and the auth illustration. */
+
+.cat-work,
+.tl-work,
+.preview-work,
+.sheet-work {
+  --ev-fill: var(--work-fill);
+  --ev-fill-strong: var(--work-fill-strong);
+  --ev-edge: var(--work-edge);
+  --ev-ink: var(--work-ink);
+}
+
+.cat-personal,
+.tl-personal,
+.preview-personal,
+.sheet-personal {
+  --ev-fill: var(--personal-fill);
+  --ev-fill-strong: var(--personal-fill-strong);
+  --ev-edge: var(--personal-edge);
+  --ev-ink: var(--personal-ink);
+}
+
+.is-done.cat-work,
+.is-done.cat-personal,
+.is-done.tl-work,
+.is-done.tl-personal {
+  --ev-fill: var(--done-fill);
+  --ev-fill-strong: var(--done-fill);
+  --ev-edge: var(--done-edge);
+  --ev-ink: var(--done-ink);
+}
+
+/* Fixed: solid highlighter. */
+.skin,
+.tl-event.is-fixed,
+.cal .cal-event.is-fixed {
+  background: var(--ev-fill-strong);
+  box-shadow: inset 3px 0 0 var(--ev-edge);
+}
+
+/* Flexible: lighter, with a faint pencil hatch (it may move). */
+.tl-event.is-flexible,
+.cal .cal-event.is-flexible {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 6px,
+      color-mix(in srgb, var(--ev-edge) 16%, transparent) 6px 7px
+    ),
+    var(--ev-fill);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ev-edge) 70%, transparent);
+}
+
+.tl-event.is-done,
+.cal .cal-event.is-done {
+  background: var(--done-fill);
+  box-shadow: inset 3px 0 0 var(--done-edge);
+}
+
+/* Just planned by K.: a highlight that fades once. */
+.is-new {
+  animation: just-planned 2.6s var(--ease-out) both;
+}
+
+@keyframes just-planned {
+  0%,
+  35% {
+    outline: 2px solid var(--hl);
+    outline-offset: 1px;
+  }
+  100% {
+    outline: 2px solid transparent;
+    outline-offset: 1px;
+  }
+}
+
+/* ---------- Agenda ---------- */
+
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-7);
+  margin-top: var(--s-8);
+}
+
+.day-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: 0 var(--s-2) var(--s-2);
+}
+
+.day-name {
+  font-size: var(--fs-xl);
+  font-weight: 650;
+}
+
+.day.is-today .day-name {
+  background: linear-gradient(transparent 58%, var(--hl-soft) 58% 92%, transparent 92%);
+  padding: 0 2px;
+  margin: 0 -2px;
+}
+
+.day-date {
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.day-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.day-progress-bar {
+  width: 44px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.day-progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ink);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+.day-empty {
+  padding: var(--s-1) var(--s-2);
+  color: var(--ink-3);
+}
+
+.agenda-end {
+  padding: 0 var(--s-2);
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px 22px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--s-3);
+  padding: 9px var(--s-2);
+  border-radius: var(--r-md);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.row:hover {
+  background: var(--canvas);
+}
+
+.row-skeleton {
+  align-items: center;
+  padding-block: 13px;
+}
+
+.row-time {
+  display: flex;
+  flex-direction: column;
+  padding-top: 1px;
+  line-height: 1.3;
+}
+
+.row-start {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.row-dur {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+  border-radius: var(--r-xs);
+}
+
+/* The whole row opens the task. */
+.row-main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-md);
+}
+
+.row-main:focus-visible {
+  outline: none;
+}
+
+.row-main:focus-visible::after {
+  box-shadow: var(--ring);
+}
+
+.row-name {
+  font-size: var(--fs-base);
+  font-weight: 550;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.row-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.row-fact-flag {
+  color: var(--danger);
+}
+
+.row.is-done .row-name {
+  color: var(--ink-3);
+}
+
+.row.is-done .row-start {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+/* The round check, ringed in the category's highlighter. */
+.check {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: -1px;
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.check-work {
+  background: var(--work-fill);
+  box-shadow: inset 0 0 0 1.5px var(--work-edge);
+}
+
+.check-personal {
+  background: var(--personal-fill);
+  box-shadow: inset 0 0 0 1.5px var(--personal-edge);
+}
+
+.check:hover {
+  color: var(--ink-3);
+}
+
+.check:active {
+  transform: scale(0.9);
+}
+
+.check.is-done {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--on-primary);
+}
+
+.check.is-done svg {
+  animation: check-pop var(--dur-slow) var(--ease-out);
+}
+
+@keyframes check-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+.check:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* Bigger hit area on touch screens. */
+.check::before {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+
+@media (max-width: 520px) {
+  .row {
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-areas: "check main" ". time";
+    row-gap: 2px;
+  }
+
+  .row .check {
+    grid-area: check;
+  }
+
+  .row-main {
+    grid-area: main;
+  }
+
+  .row-time {
+    grid-area: time;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .row-start {
+    font-size: var(--fs-sm);
+  }
+
+  .row-dur::before {
+    content: "for ";
+  }
+}
+
+/* ---------- Task sheet ---------- */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.sheet-head {
+  display: flex;
+  gap: var(--s-3);
+}
+
+.sheet-stripe {
+  flex-shrink: 0;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--ev-edge);
+}
+
+.sheet-stripe.is-flexible {
+  background: repeating-linear-gradient(180deg, var(--ev-edge) 0 6px, transparent 6px 9px);
+}
+
+.sheet-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-title {
+  display: block;
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  border-radius: var(--r-xs);
+  background: transparent;
+  resize: none;
+  field-sizing: content;
+  min-height: 1.3em;
+  font-size: var(--fs-2xl);
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.sheet-title::placeholder {
+  color: var(--ink-4);
+}
+
+.sheet-title:focus-visible {
+  outline: none;
+  box-shadow: 0 2px 0 var(--hl);
+}
+
+.sheet-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+}
+
+.sheet-when-dur {
+  color: var(--ink-3);
+}
+
+.sheet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--s-3);
+}
+
+.sheet-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+
+.sheet-field {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-3);
+}
+
+.sheet-field dt {
+  padding-top: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.sheet-field dd {
+  min-width: 0;
+}
+
+.sheet-when-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.sheet-times {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.sheet-times .input {
+  flex: 1;
+}
+
+.sheet-dash {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+
+.sheet-select {
+  width: auto;
+  min-width: 160px;
+}
+
+.sheet-hint {
+  margin-top: 6px;
+}
+
+.segmented .swatch {
+  margin-right: 6px;
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.complete-btn {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.complete-btn:hover:not(:disabled) {
+  background: var(--canvas);
+}
+
+.complete-btn.is-done {
+  background: var(--ink);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+
+.complete-btn.is-done:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+/* "This event, or the whole series?" */
+.scope {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: 100%;
+}
+
+.scope-question {
+  font-weight: 600;
+}
+
+.scope-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.scope-actions .spacer {
+  flex: 1;
+}
+
+.dialog-text {
+  display: flex;
+  gap: 10px;
+  color: var(--ink-2);
+}
+
+.dialog-text svg {
+  margin-top: 3px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 420px) {
+  .sheet-field {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .sheet-field dt {
+    padding-top: 0;
+  }
+}

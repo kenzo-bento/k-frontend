@@ -42,10 +42,47 @@ export function dayKey(date) {
   return toDateInput(date);
 }
 
-function startOfDay(date) {
+export function startOfDay(date = new Date()) {
   const day = new Date(date);
   day.setHours(0, 0, 0, 0);
   return day;
+}
+
+export function addDays(date, days) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+export function isSameDay(a, b) {
+  return dayKey(a) === dayKey(b);
+}
+
+const longDateFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+/** "Tuesday, November 3". */
+export function formatLongDate(date) {
+  return longDateFormat.format(date);
+}
+
+const hourOnlyFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric" });
+
+/** "9 AM". */
+export function formatHour(date) {
+  return hourOnlyFormat.format(date);
+}
+
+/** Minutes since midnight for an "HH:MM" or "HH:MM:SS" string. */
+export function clockMinutes(value) {
+  const [hours, minutes] = String(value).split(":").map(Number);
+  return hours * 60 + (minutes || 0);
+}
+
+/** "7:00 AM" for an "HH:MM" string. */
+export function formatClock(value) {
+  const minutes = clockMinutes(value);
+  const date = new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60);
+  return timeFormat.format(date);
 }
 
 /** Heading for a day in a list: "Today", "Tomorrow" or the weekday. */

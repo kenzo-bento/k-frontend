@@ -3,27 +3,30 @@ import FullCalendar, { useCalendarController } from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
 import interactionPlugin from "@fullcalendar/react/interaction";
-import TaskEditor from "../components/TaskEditor";
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, LockIcon, PlusIcon } from "../components/icons";
-import { get_tasks, modify_task } from "../components/services/task";
-import { formatTimeRange, nextHour } from "../lib/time";
+import Dialog from "../components/ui/Dialog";
+import { useToast } from "../components/ui/Toast";
+import TaskSheet from "../components/tasks/TaskSheet";
+import EventContent from "../components/calendar/EventContent";
+import { CalendarToolbar, DayStrip } from "../components/calendar/CalendarToolbar";
+import { RepeatIcon } from "../components/icons";
+import { modify_task } from "../components/services/task";
+import { modify_series, move_occurrence } from "../components/services/recurring";
+import { useCalendarItems } from "../hooks/useCalendarItems";
+import { usePlanner } from "../state/planner";
+import { useSession } from "../state/session";
+import { isOccurrence, itemKey, wallClock, weekday } from "../lib/items";
+import { clockMinutes, nextHour } from "../lib/time";
 
 import "@fullcalendar/react/skeleton.css";
 import "../styles/calendar.css";
 
-const VIEWS = [
-  { id: "timeGridDay", label: "Day" },
-  { id: "timeGridWeek", label: "Week" },
-  { id: "dayGridMonth", label: "Month" },
-];
-
 const hourLabel = new Intl.DateTimeFormat(undefined, { hour: "numeric" });
+
+const PHONE = "(max-width: 767px)";
 
 // A week of columns is unreadable on a phone; start narrow screens on a day.
 const INITIAL_VIEW =
-  typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches
-    ? "timeGridDay"
-    : "timeGridWeek";
+  typeof window !== "undefined" && window.matchMedia(PHONE).matches ? "timeGridDay" : "timeGridWeek";
 
 // Open the day a little before now so the current time is in view.
 function initialScrollTime() {
@@ -31,114 +34,135 @@ function initialScrollTime() {
   return `${String(hour).padStart(2, "0")}:00:00`;
 }
 
-function toEvent(task) {
-  return {
-    id: String(task.id),
-    title: task.name,
-    start: task.start_time,
-    end: task.end_time ?? undefined,
-    extendedProps: { task },
-  };
+function hhmm(minutes) {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-function EventContent({ event, view }) {
-  const task = event.extendedProps.task;
-  const isMonth = view.type === "dayGridMonth";
-  const start = event.start;
-  const end = event.end;
-  const minutes = end ? (end - start) / 60000 : 60;
+/** The waking day from the profile; the rest of the lane is shaded. */
+function wakingHours(profile) {
+  if (!profile?.wake_time || !profile?.sleep_time) return false;
+  const wake = clockMinutes(profile.wake_time);
+  let sleep = clockMinutes(profile.sleep_time);
+  // Going to sleep after midnight: the waking day runs into the next one.
+  if (sleep <= wake) sleep += 24 * 60;
+  return { daysOfWeek: [0, 1, 2, 3, 4, 5, 6], startTime: hhmm(wake), endTime: hhmm(Math.min(sleep, 24 * 60)) };
+}
 
-  if (isMonth) {
-    return (
-      <span className="cal-chip" title={`${event.title}\n${formatTimeRange(start, end)}`}>
-        <span className="cal-chip-dot" />
-        <span className="cal-chip-time tabular">{formatTimeRange(start).replace(/:00/, "")}</span>
-        <span className="cal-chip-title">{event.title}</span>
-      </span>
-    );
+const rangeFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+
+/** "Nov 1 – 7" for the visible days. */
+function weekRange(start, end) {
+  const last = new Date(end.getTime() - 86400000);
+  try {
+    return rangeFormat.formatRange(start, last);
+  } catch {
+    return `${rangeFormat.format(start)} – ${rangeFormat.format(last)}`;
   }
-
-  return (
-    <span
-      className={`cal-event-body${minutes <= 30 ? " is-short" : ""}`}
-      title={`${event.title}\n${formatTimeRange(start, end)}`}
-    >
-      <span className="cal-event-title">
-        {task?.fixed && <LockIcon size={10} className="cal-event-lock" />}
-        {event.title}
-      </span>
-      <span className="cal-event-time tabular">{formatTimeRange(start, end)}</span>
-    </span>
-  );
 }
 
-export default function CalendarPage({ token }) {
+function isTyping(target) {
+  return target.closest?.("input, textarea, select, [contenteditable='true'], dialog");
+}
+
+export default function CalendarPage() {
   const controller = useCalendarController();
-  const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [title, setTitle] = useState("");
+  const toast = useToast();
+  const planner = usePlanner();
+  const { profile } = useSession();
+  const [range, setRange] = useState(null);
+  const [subtitle, setSubtitle] = useState("");
   const [viewType, setViewType] = useState(INITIAL_VIEW);
-  const [editing, setEditing] = useState(null);
+  const [open, setOpen] = useState(null);
   const [creating, setCreating] = useState(null);
+  // A dragged occurrence waiting for "this event only / all events".
+  const [pendingMove, setPendingMove] = useState(null);
   const [scrollTime] = useState(initialScrollTime);
+  const { items, loading, error, clearError, merge, remove, reload } = useCalendarItems(range);
 
   useEffect(() => {
-    if (!token) return;
+    if (!error) return;
+    toast.error(error);
+    clearError();
+  }, [error, toast, clearError]);
 
-    let cancelled = false;
-
-    async function loadTasks() {
-      setLoading(true);
-      setError("");
-
-      try {
-        const data = await get_tasks(token);
-        if (!cancelled) setTasks(Array.isArray(data) ? data : []);
-      } catch (err) {
-        if (!cancelled) setError(err.message ?? "Could not load your tasks.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  // T for today, arrows to move, outside of text fields.
+  useEffect(() => {
+    function handleKey(event) {
+      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
+      if (event.key === "t" || event.key === "T") controller.today();
+      else if (event.key === "ArrowLeft") controller.prev();
+      else if (event.key === "ArrowRight") controller.next();
+      else return;
+      event.preventDefault();
     }
-
-    loadTasks();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [controller]);
 
   const events = useMemo(
-    () => tasks.filter((task) => task.start_time).map(toEvent),
-    [tasks]
+    () =>
+      items
+        .filter((task) => task.start_time)
+        .map((task) => ({
+          id: itemKey(task),
+          title: task.name,
+          start: task.start_time,
+          end: task.end_time ?? undefined,
+          extendedProps: { task, recent: planner.recentKeys.has(itemKey(task)) },
+        })),
+    [items, planner.recentKeys]
   );
 
-  function mergeTasks(changed) {
-    setTasks((current) => {
-      const byId = new Map(current.map((task) => [task.id, task]));
-      changed.forEach((task) => byId.set(task.id, task));
-      return [...byId.values()];
-    });
-  }
+  const businessHours = useMemo(() => wakingHours(profile), [profile]);
 
-  // Dragging or resizing an event reschedules the task.
+  // Dragging or resizing an event reschedules the task. For a recurring
+  // occurrence, ask first whether to move this event or the whole series.
   async function handleMove(info) {
     const task = info.event.extendedProps.task;
     const start = info.event.start;
     const end = info.event.end ?? new Date(start.getTime() + 3600000);
 
+    if (isOccurrence(task)) {
+      setPendingMove({ task, start, end, revert: info.revert });
+      return;
+    }
+
     try {
       const saved = await modify_task({
         id: task.id,
-        token,
         task: { start_time: start.toISOString(), end_time: end.toISOString(), fixed: task.fixed },
       });
-      mergeTasks([saved]);
+      merge([{ ...task, ...saved, kind: "task" }]);
     } catch (err) {
       info.revert();
-      setError(err.message || "Could not move the task.");
+      toast.error(err.message || "The task couldn't be moved.");
     }
+  }
+
+  async function applyMove(scope) {
+    const { task, start, end, revert } = pendingMove;
+    setPendingMove(null);
+
+    try {
+      if (scope === "one") {
+        merge([await move_occurrence({ item: task, start, end })]);
+      } else {
+        await modify_series({
+          id: task.recurring_task_id,
+          changes: { day_of_week: weekday(start), start_time: wallClock(start), end_time: wallClock(end) },
+        });
+        reload();
+      }
+      toast.success(scope === "one" ? "Event moved" : "Series moved");
+    } catch (err) {
+      revert();
+      toast.error(err.message || "The event couldn't be moved.");
+    }
+  }
+
+  function cancelMove() {
+    pendingMove?.revert();
+    setPendingMove(null);
   }
 
   function changeView(id) {
@@ -146,68 +170,26 @@ export default function CalendarPage({ token }) {
     setViewType(id);
   }
 
+  function newTask() {
+    const start = nextHour();
+    setCreating({ start, end: new Date(start.getTime() + 3600000) });
+  }
+
   return (
-    <main className="page page-calendar">
-      <header className="page-header cal-toolbar">
-        <div className="cal-toolbar-left">
-          <h1 className="cal-title">{title}</h1>
-          {loading && <span className="spinner cal-loading" aria-label="Loading tasks" />}
-        </div>
+    <main className={`page cal-page cal-page-${viewType}`}>
+      <CalendarToolbar
+        range={range}
+        viewType={viewType}
+        loading={loading}
+        subtitle={subtitle}
+        onToday={() => controller.today()}
+        onPrev={() => controller.prev()}
+        onNext={() => controller.next()}
+        onView={changeView}
+        onNew={newTask}
+      />
 
-        <div className="cal-toolbar-right">
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => controller.today()}>
-            Today
-          </button>
-          <div className="cal-nav">
-            <button
-              type="button"
-              className="btn btn-ghost btn-icon btn-sm"
-              onClick={() => controller.prev()}
-              aria-label="Previous"
-            >
-              <ChevronLeftIcon />
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-icon btn-sm"
-              onClick={() => controller.next()}
-              aria-label="Next"
-            >
-              <ChevronRightIcon />
-            </button>
-          </div>
-
-          <div className="segmented" role="group" aria-label="View">
-            {VIEWS.map(({ id, label }) => (
-              <button key={id} type="button" aria-pressed={viewType === id} onClick={() => changeView(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-sm cal-new"
-            onClick={() => {
-              const start = nextHour();
-              setCreating({ start, end: new Date(start.getTime() + 3600000) });
-            }}
-            aria-label="New task"
-          >
-            <PlusIcon />
-            <span className="cal-new-label">New</span>
-          </button>
-        </div>
-      </header>
-
-      {error && (
-        <div className="cal-error notice notice-error" role="alert">
-          <span>{error}</span>
-          <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => setError("")} aria-label="Dismiss">
-            <CloseIcon />
-          </button>
-        </div>
-      )}
+      {viewType === "timeGridDay" && <DayStrip date={range?.start} onPick={(day) => controller.gotoDate(day)} />}
 
       <div className={`cal cal-${viewType}`}>
         <FullCalendar
@@ -217,9 +199,15 @@ export default function CalendarPage({ token }) {
           headerToolbar={false}
           height="100%"
           events={events}
+          businessHours={businessHours}
           datesSet={(info) => {
-            setTitle(info.view.title);
+            setSubtitle(weekRange(info.start, info.end));
             setViewType(info.view.type);
+            setRange((current) =>
+              current && current.start.getTime() === info.start.getTime() && current.end.getTime() === info.end.getTime()
+                ? current
+                : { start: info.start, end: info.end }
+            );
           }}
           // The whole day, midnight to midnight; it scrolls instead of truncating.
           slotMinTime="00:00:00"
@@ -232,15 +220,15 @@ export default function CalendarPage({ token }) {
           nowIndicator
           expandRows={false}
           slotEventOverlap={false}
-          eventMinHeight={22}
-          eventShortHeight={36}
-          dayMaxEvents={4}
+          eventMinHeight={20}
+          eventShortHeight={34}
+          dayMaxEvents={3}
           editable
           selectable
           selectMirror
           eventDrop={handleMove}
           eventResize={handleMove}
-          eventClick={(info) => setEditing(info.event.extendedProps.task)}
+          eventClick={(info) => setOpen(info.event.extendedProps.task)}
           select={(info) => {
             setCreating({ start: info.start, end: info.end });
             info.view.calendar?.unselect?.();
@@ -255,7 +243,7 @@ export default function CalendarPage({ token }) {
             ) : (
               <span className={`cal-day-head${arg.isToday ? " is-today" : ""}`}>
                 <span className="cal-dow">{arg.weekdayText}</span>
-                <span className="cal-dom tabular">{arg.dayNumberText}</span>
+                <span className="cal-dom tabular display">{arg.dayNumberText}</span>
               </span>
             )
           }
@@ -263,9 +251,7 @@ export default function CalendarPage({ token }) {
             <span className="cal-hour tabular">{arg.date.getHours() === 0 ? "" : hourLabel.format(arg.date)}</span>
           )}
           dayCellTopContent={(arg) => (
-            <span className={`cal-month-day tabular${arg.isToday ? " is-today" : ""}`}>
-              {arg.dayNumberText}
-            </span>
+            <span className={`cal-month-day tabular${arg.isToday ? " is-today" : ""}`}>{arg.dayNumberText}</span>
           )}
           viewClass="cal-view"
           tableHeaderClass="cal-table-header"
@@ -275,38 +261,66 @@ export default function CalendarPage({ token }) {
           slotLaneClass={(arg) => `cal-slot-lane${arg.date?.getMinutes?.() === 30 ? " is-half" : ""}`}
           dayLaneClass={(arg) => `cal-day-lane${arg.isToday ? " is-today" : ""}${arg.isPast ? " is-past" : ""}`}
           dayCellClass={(arg) => `cal-day-cell${arg.isToday ? " is-today" : ""}${arg.isOther ? " is-other" : ""}`}
+          nonBusinessHoursClass="cal-night"
           eventClass={(arg) => {
-            const task = arg.event.extendedProps.task;
+            const { task, recent } = arg.event.extendedProps;
             return [
               "cal-event",
-              `cal-event-${task?.category ?? "work"}`,
-              task?.completed ? "is-done" : "",
-              arg.isMirror ? "is-mirror" : "",
-            ].join(" ");
+              `cat-${task?.category ?? "work"}`,
+              task?.fixed ? "is-fixed" : "is-flexible",
+              task?.completed && "is-done",
+              recent && "is-new",
+              arg.isMirror && "is-mirror",
+            ]
+              .filter(Boolean)
+              .join(" ");
           }}
           nowIndicatorLineClass="cal-now-line"
           nowIndicatorHeaderClass="cal-now-header"
           moreLinkClass="cal-more"
+          popoverClass="cal-popover"
         />
       </div>
 
-      {editing && (
-        <TaskEditor
-          task={editing}
-          token={token}
-          onClose={() => setEditing(null)}
-          onSaved={(saved) => mergeTasks([saved])}
-          onDeleted={(id) => setTasks((current) => current.filter((task) => task.id !== id))}
+      {open && (
+        <TaskSheet
+          task={open}
+          onClose={() => setOpen(null)}
+          onSaved={(saved) => merge([saved])}
+          onDeleted={remove}
+          onChanged={reload}
         />
       )}
 
-      {creating && (
-        <TaskEditor
-          range={creating}
-          token={token}
-          onClose={() => setCreating(null)}
-          onCreated={(created) => mergeTasks([created])}
-        />
+      {creating && <TaskSheet range={creating} onClose={() => setCreating(null)} onCreated={(created) => merge([created])} />}
+
+      {pendingMove && (
+        <Dialog
+          title="Move a repeating event"
+          onClose={cancelMove}
+          width={440}
+          footer={
+            <>
+              <button type="button" className="btn btn-ghost" onClick={cancelMove}>
+                Cancel
+              </button>
+              <span className="spacer" />
+              <button type="button" className="btn btn-secondary" onClick={() => applyMove("one")}>
+                This event
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => applyMove("all")}>
+                All events
+              </button>
+            </>
+          }
+        >
+          <p className="dialog-text">
+            <RepeatIcon size={14} />
+            <span>
+              “{pendingMove.task.name}” repeats every week. Moving every event changes the series from today on.
+            </span>
+          </p>
+        </Dialog>
       )}
     </main>
   );

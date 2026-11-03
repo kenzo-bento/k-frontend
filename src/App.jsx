@@ -1,42 +1,26 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import LoginPage from "./pages/LoginPage";
 import InboxPage from "./pages/InboxPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import ConnectCalendarPage from "./pages/ConnectCalendarPage";
 import SettingsPage from "./pages/SettingsPage";
-import Sidebar from "./components/Sidebar";
-import { get_me, login, register } from "./components/services/auth";
+import AppShell from "./components/shell/AppShell";
+import ComposerDialog from "./components/composer/ComposerDialog";
+import { BrandMark } from "./components/ui/controls";
+import { ToastProvider } from "./components/ui/Toast";
+import { PlannerProvider } from "./state/planner";
+import { SessionContext } from "./state/session";
+import { get_me, register } from "./components/services/auth";
 import { get_profile } from "./components/services/profile";
-import "./App.css";
+import { login, logout, onAuthChange, resumeSession } from "./lib/api";
 
 // FullCalendar is most of the bundle; load it when the calendar is opened.
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
 
-// Connecting Google Calendar leaves the app for Google's consent screen, so
-// the token has to outlive a full page load. sessionStorage survives that
-// round trip in the same tab without keeping the user signed in forever.
-const TOKEN_KEY = "k_token";
-
-function readStoredToken() {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function storeToken(token) {
-  try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token);
-    else sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // Storage can be blocked; the session then just won't survive a reload.
-  }
-}
-
 // Pages live at real paths so a reload keeps the page. The Google callback
 // returns to /settings.
 const PATHS = { inbox: "/", calendar: "/calendar", settings: "/settings" };
+const TITLES = { inbox: "Inbox", calendar: "Calendar", settings: "Settings" };
 
 function pageFromPath(pathname) {
   return Object.keys(PATHS).find((page) => PATHS[page] === pathname) ?? "inbox";
@@ -44,24 +28,78 @@ function pageFromPath(pathname) {
 
 function Splash() {
   return (
-    <main className="splash" aria-busy="true">
-      <span className="brand-mark" aria-label="K.">K</span>
-      <span className="spinner" />
+    <main className="splash" aria-busy="true" aria-label="Loading K.">
+      <BrandMark large />
     </main>
   );
 }
 
+// The backend couldn't be reached while resuming the session (it may still
+// be waking up). The refresh cookie may well be valid, so don't send the
+// user to the login form for it.
+function Unreachable({ onRetry }) {
+  return (
+    <main className="splash">
+      <BrandMark large />
+      <p className="splash-message">K. isn't answering right now. It may be starting up; try again in a moment.</p>
+      <button type="button" className="btn btn-primary" onClick={onRetry}>
+        Try again
+      </button>
+    </main>
+  );
+}
+
+function PageFallback() {
+  return (
+    <div className="page-fallback" aria-busy="true" aria-label="Loading">
+      <span className="spinner" />
+    </div>
+  );
+}
+
 function App() {
-  const [token, setTokenState] = useState(readStoredToken);
+  // "checking" while resuming the session from the refresh cookie, then
+  // "signed-in" or "signed-out"; "unreachable" if the backend didn't answer.
+  const [authState, setAuthState] = useState("checking");
   const [error, setError] = useState("");
   const [currentPage, setCurrentPage] = useState(() => pageFromPath(window.location.pathname));
   const [profileStatus, setProfileStatus] = useState("checking");
+  const [profile, setProfile] = useState(null);
   const [user, setUser] = useState(null);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const inboxComposer = useRef(null);
 
-  function setToken(value) {
-    storeToken(value);
-    setTokenState(value);
+  // Resume the session once at start: after a reload, a new tab, or the
+  // return from Google's consent screen, the refresh cookie signs the user
+  // back in. Any later sign-out (here, in another tab, or a refresh that
+  // fails) arrives through onAuthChange.
+  function checkSession() {
+    return resumeSession().then(
+      (signedIn) => setAuthState(signedIn ? "signed-in" : "signed-out"),
+      () => setAuthState("unreachable")
+    );
   }
+
+  function retry() {
+    setAuthState("checking");
+    checkSession();
+  }
+
+  useEffect(() => {
+    const unsubscribe = onAuthChange((signedIn) => {
+      if (signedIn) {
+        setAuthState("signed-in");
+        return;
+      }
+      setAuthState("signed-out");
+      setUser(null);
+      setProfile(null);
+      setProfileStatus("checking");
+      setComposerOpen(false);
+    });
+    checkSession();
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     function handlePopState() {
@@ -71,31 +109,48 @@ function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  function navigate(page) {
-    if (page === currentPage) return;
-    window.history.pushState(null, "", PATHS[page]);
-    setCurrentPage(page);
-  }
+  useEffect(() => {
+    document.title = authState === "signed-in" && profileStatus === "ready" ? `${TITLES[currentPage]} · K.` : "K.";
+  }, [authState, profileStatus, currentPage]);
+
+  const navigate = useCallback(
+    (page) => {
+      if (page === currentPage) return;
+      window.history.pushState(null, "", PATHS[page]);
+      setCurrentPage(page);
+      window.scrollTo(0, 0);
+    },
+    [currentPage]
+  );
+
+  // On the Inbox the composer is already on the page; elsewhere it opens
+  // in a dialog.
+  const openComposer = useCallback(() => {
+    if (currentPage === "inbox" && inboxComposer.current) {
+      inboxComposer.current.focus();
+      return;
+    }
+    setComposerOpen(true);
+  }, [currentPage]);
 
   useEffect(() => {
-    if (!token) return;
+    if (authState !== "signed-in") return;
 
     let cancelled = false;
 
     async function loadProfile() {
       try {
-        await get_profile({ token });
-        if (!cancelled) setProfileStatus("ready");
+        const data = await get_profile();
+        if (cancelled) return;
+        setProfile(data);
+        setProfileStatus("ready");
       } catch (err) {
         // 404 means the user signed up but never finished onboarding. Any
         // other failure should not trap them on a blank setup screen.
         if (cancelled) return;
 
-        // A stored token may have expired since it was saved.
-        if (err.status === 401) {
-          setToken(null);
-          return;
-        }
+        // The session ended; onAuthChange shows the login form.
+        if (err.status === 401) return;
 
         setProfileStatus(err.status === 404 ? "needs-onboarding" : "ready");
       }
@@ -103,10 +158,10 @@ function App() {
 
     async function loadUser() {
       try {
-        const data = await get_me({ token });
+        const data = await get_me();
         if (!cancelled) setUser(data);
       } catch {
-        // The sidebar falls back to a generic label.
+        // The account menu falls back to a generic label.
       }
     }
 
@@ -116,15 +171,13 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [authState]);
 
-  async function handleLogin(username, password) {
+  async function handleLogin(username, password, rememberMe) {
     try {
       setError("");
-
-      const data = await login(username, password);
       setProfileStatus("checking");
-      setToken(data.access_token);
+      await login(username, password, rememberMe);
     } catch (err) {
       setError(err.message);
     }
@@ -135,20 +188,30 @@ function App() {
     await register(userData);
 
     // Sign the new account in straight away so onboarding follows sign up.
-    const data = await login(userData.username, userData.password);
     setProfileStatus("checking");
-    setToken(data.access_token);
+    await login(userData.username, userData.password, true);
   }
 
-  function handleSignOut() {
-    setToken(null);
-    setUser(null);
-    setProfileStatus("checking");
+  const handleSignOut = useCallback(async () => {
     window.history.pushState(null, "", "/");
     setCurrentPage("inbox");
+    await logout().catch(() => {});
+  }, []);
+
+  const session = useMemo(
+    () => ({ user, profile, setProfile, signOut: handleSignOut, navigate, openComposer }),
+    [user, profile, handleSignOut, navigate, openComposer]
+  );
+
+  if (authState === "checking") {
+    return <Splash />;
   }
 
-  if (!token) {
+  if (authState === "unreachable") {
+    return <Unreachable onRetry={retry} />;
+  }
+
+  if (authState !== "signed-in") {
     return <LoginPage onLogin={handleLogin} onRegister={handleRegister} error={error} />;
   }
 
@@ -159,42 +222,49 @@ function App() {
   if (profileStatus === "needs-onboarding") {
     return (
       <OnboardingPage
-        token={token}
-        onComplete={() => setProfileStatus("connect-calendar")}
+        onComplete={(data) => {
+          if (data?.wake_time) setProfile(data);
+          setProfileStatus("connect-calendar");
+        }}
       />
     );
   }
 
   if (profileStatus === "connect-calendar") {
-    return (
-      <ConnectCalendarPage
-        token={token}
-        onSkip={() => setProfileStatus("ready")}
-      />
-    );
+    return <ConnectCalendarPage onSkip={() => setProfileStatus("ready")} />;
   }
 
   return (
-    <div className="app">
-      <Sidebar
-        currentPage={currentPage}
-        onNavigate={navigate}
-        user={user}
-        onSignOut={handleSignOut}
-      />
+    <SessionContext.Provider value={session}>
+      <ToastProvider>
+        <PlannerProvider>
+          <AppShell
+            currentPage={currentPage}
+            onNavigate={navigate}
+            user={user}
+            onSignOut={handleSignOut}
+            onCompose={openComposer}
+          >
+            {currentPage === "settings" ? (
+              <SettingsPage user={user} onSignOut={handleSignOut} />
+            ) : currentPage === "calendar" ? (
+              <Suspense fallback={<PageFallback />}>
+                <CalendarPage />
+              </Suspense>
+            ) : (
+              <InboxPage composerRef={inboxComposer} />
+            )}
+          </AppShell>
 
-      <div className="app-main">
-        {currentPage === "settings" ? (
-          <SettingsPage token={token} user={user} onSignOut={handleSignOut} />
-        ) : currentPage === "calendar" ? (
-          <Suspense fallback={<Splash />}>
-            <CalendarPage token={token} />
-          </Suspense>
-        ) : (
-          <InboxPage token={token} />
-        )}
-      </div>
-    </div>
+          {composerOpen && (
+            <ComposerDialog
+              onClose={() => setComposerOpen(false)}
+              onViewCalendar={currentPage === "calendar" ? undefined : () => navigate("calendar")}
+            />
+          )}
+        </PlannerProvider>
+      </ToastProvider>
+    </SessionContext.Provider>
   );
 }
 

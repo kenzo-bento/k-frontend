@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
-import {
-  get_google_status,
-  disconnect_google,
-  start_google_connect,
-} from "../components/services/google";
+import { useEffect, useRef, useState } from "react";
+import { get_google_status, disconnect_google, start_google_connect } from "../components/services/google";
 import { get_profile, update_profile } from "../components/services/profile";
-import { FOCUS_TIMES } from "../data/focusTimes";
-import PageHeader from "../components/PageHeader";
-import { CloseIcon, GoogleIcon } from "../components/icons";
+import RoutineFields, { RoutineNotes } from "../components/routine/RoutineFields";
+import { Spinner } from "../components/ui/controls";
+import { useToast } from "../components/ui/Toast";
+import { GoogleIcon } from "../components/icons";
+import { useSession } from "../state/session";
+import { logoutAll } from "../lib/api";
 
 // The API returns times as HH:MM:SS; time inputs want HH:MM.
 function toFormProfile(data) {
@@ -32,7 +31,7 @@ function isSameProfile(a, b) {
 
 // Reasons the backend callback can send back in ?reason=.
 const FAILURE_MESSAGES = {
-  access_denied: "Google Calendar was not connected because access was declined.",
+  access_denied: "Google Calendar wasn't connected because access was declined.",
 };
 
 // The backend callback lands on /settings?google_connected=...; turn that into
@@ -41,42 +40,123 @@ function readCallbackNotice() {
   const params = new URLSearchParams(window.location.search);
   const connected = params.get("google_connected");
 
-  if (connected === "true") {
-    return { type: "success", message: "Google Calendar connected." };
-  }
-
+  if (connected === "true") return { type: "success", message: "Google Calendar connected." };
   if (connected === "false") {
     return {
       type: "error",
-      message:
-        FAILURE_MESSAGES[params.get("reason")] ??
-        "Could not connect Google Calendar. Please try again.",
+      message: FAILURE_MESSAGES[params.get("reason")] ?? "Google Calendar couldn't be connected. Try again.",
     };
   }
-
   return null;
 }
 
-function SettingsSection({ title, description, children }) {
+const SECTIONS = [
+  { id: "set-routine", label: "Your day" },
+  { id: "set-notes", label: "Preferences" },
+  { id: "set-google", label: "Google Calendar" },
+  { id: "set-account", label: "Account" },
+];
+
+/** In-page navigation between the sections, following the scroll. */
+function SettingsNav() {
+  const [active, setActive] = useState(SECTIONS[0].id);
+  const navRef = useRef(null);
+  // After a click, the clicked section stays current until scrolling stops.
+  const pinnedUntil = useRef(0);
+
+  useEffect(() => {
+    function update() {
+      if (Date.now() < pinnedUntil.current) return;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom) {
+        setActive(SECTIONS[SECTIONS.length - 1].id);
+        return;
+      }
+      // The last section whose top has passed the upper part of the screen.
+      const line = window.innerHeight * 0.3;
+      let current = SECTIONS[0].id;
+      SECTIONS.forEach(({ id }) => {
+        const section = document.getElementById(id)?.closest("section");
+        if (section && section.getBoundingClientRect().top <= line) current = id;
+      });
+      setActive(current);
+    }
+
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  // Keep the current tab in view in the phone strip.
+  useEffect(() => {
+    navRef.current
+      ?.querySelector('[aria-current="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
+
   return (
-    <section className="settings-section">
-      <div className="settings-section-intro">
-        <h2>{title}</h2>
+    <nav className="set-nav" aria-label="Settings sections" ref={navRef}>
+      {SECTIONS.map(({ id, label }) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          className="set-nav-link"
+          aria-current={active === id ? "true" : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            setActive(id);
+            pinnedUntil.current = Date.now() + 900;
+            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            document.getElementById(id)?.closest("section")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+          }}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function Section({ id, title, description, children }) {
+  return (
+    <section className="set-section" aria-labelledby={id}>
+      <div className="set-intro">
+        <h2 id={id}>{title}</h2>
         {description && <p>{description}</p>}
       </div>
-      <div className="settings-section-body">{children}</div>
+      <div className="set-body">{children}</div>
     </section>
   );
 }
 
-export default function SettingsPage({ token, user, onSignOut }) {
-  const [notice, setNotice] = useState(readCallbackNotice);
+function RoutineSkeleton() {
+  return (
+    <div className="set-skeleton" aria-busy="true" aria-label="Loading your routine">
+      <div className="skeleton" style={{ height: 28 }} />
+      <div className="skeleton" style={{ height: 36 }} />
+      <div className="skeleton" style={{ height: 36, width: "70%" }} />
+    </div>
+  );
+}
+
+export default function SettingsPage({ user, onSignOut }) {
+  const toast = useToast();
+  const { setProfile: setSessionProfile } = useSession();
+  const [callbackNotice, setCallbackNotice] = useState(readCallbackNotice);
   const [connected, setConnected] = useState(null);
+  const [googleError, setGoogleError] = useState("");
   const [isWorking, setIsWorking] = useState(false);
   // savedProfile is what the server has; profile is the form being edited.
   const [savedProfile, setSavedProfile] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [profileError, setProfileError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [signOutAllError, setSignOutAllError] = useState("");
+  const [isSigningOutAll, setIsSigningOutAll] = useState(false);
 
   useEffect(() => {
     // Drop the callback params so a refresh doesn't repeat the notice.
@@ -86,298 +166,243 @@ export default function SettingsPage({ token, user, onSignOut }) {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
-
     let cancelled = false;
 
     async function loadStatus() {
       try {
-        const data = await get_google_status({ token });
+        const data = await get_google_status();
         if (!cancelled) setConnected(data.connected);
       } catch (err) {
-        if (!cancelled) setNotice({ type: "error", message: err.message });
+        if (!cancelled) setGoogleError(err.message);
       }
     }
 
     loadStatus();
-
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (!token) return;
-
     let cancelled = false;
 
     async function loadProfile() {
       try {
-        const data = toFormProfile(await get_profile({ token }));
+        const data = toFormProfile(await get_profile());
         if (cancelled) return;
         setSavedProfile(data);
         setProfile(data);
       } catch (err) {
-        if (!cancelled) setNotice({ type: "error", message: err.message });
+        if (!cancelled) setProfileError(err.message);
       }
     }
 
     loadProfile();
-
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, []);
 
-  function handleProfileChange(event) {
-    const { name, value } = event.target;
-
-    setProfile((currentProfile) => ({
-      ...currentProfile,
-      [name]: name === "focus_length" ? Number(value) : value,
-    }));
+  function change(field, value) {
+    setProfile((current) => ({ ...current, [field]: value }));
   }
 
   async function handleProfileSave(event) {
     event.preventDefault();
-    setNotice(null);
+    setProfileError("");
     setIsSaving(true);
 
     try {
-      const data = toFormProfile(
-        await update_profile({ profile: { ...profile, routine: profile.routine.trim() || null }, token })
-      );
+      const saved = await update_profile({
+        profile: { ...profile, focus_length: Number(profile.focus_length), routine: profile.routine.trim() || null },
+      });
+      const data = toFormProfile(saved);
       setSavedProfile(data);
       setProfile(data);
-      setNotice({ type: "success", message: "Profile updated." });
+      setSessionProfile?.(saved);
+      toast.success("Routine saved");
     } catch (err) {
-      setNotice({ type: "error", message: err.message });
+      setProfileError(err.message);
     } finally {
       setIsSaving(false);
     }
   }
 
-  const isProfileDirty =
-    profile !== null && !isSameProfile(profile, savedProfile);
+  const isProfileDirty = profile !== null && savedProfile !== null && !isSameProfile(profile, savedProfile);
 
   async function handleConnect() {
-    setNotice(null);
+    setGoogleError("");
+    setCallbackNotice(null);
     setIsWorking(true);
 
     try {
       // Leaves the app on success, so working is only reset on failure.
-      await start_google_connect({ token });
+      await start_google_connect();
     } catch (err) {
-      setNotice({ type: "error", message: err.message });
+      setGoogleError(err.message);
       setIsWorking(false);
     }
   }
 
   async function handleDisconnect() {
-    setNotice(null);
+    setGoogleError("");
+    setCallbackNotice(null);
     setIsWorking(true);
 
     try {
-      await disconnect_google({ token });
+      await disconnect_google();
       setConnected(false);
-      setNotice({ type: "success", message: "Google Calendar disconnected." });
+      toast.success("Google Calendar disconnected");
     } catch (err) {
-      setNotice({ type: "error", message: err.message });
+      setGoogleError(err.message);
     } finally {
       setIsWorking(false);
     }
   }
 
+  async function handleSignOutAll() {
+    setSignOutAllError("");
+    setIsSigningOutAll(true);
+    try {
+      // Ends the session here too; App shows the login form.
+      await logoutAll();
+    } catch (err) {
+      setSignOutAllError(err.message);
+      setIsSigningOutAll(false);
+    }
+  }
+
   return (
-    <main className="page">
-      <PageHeader title="Settings" meta="Your routine, connections and account" />
+    <main className="page settings">
+      <header className="settings-head">
+        <h1 className="page-title display">Settings</h1>
+      </header>
 
-      <div className="page-body page-body-narrow settings">
-        {notice && (
-          <div
-            className={`notice notice-${notice.type}`}
-            role={notice.type === "error" ? "alert" : "status"}
+      <SettingsNav />
+
+      <div className="settings-content">
+
+        <form className="set-form" onSubmit={handleProfileSave}>
+          <Section
+            id="set-routine"
+            title="Your day"
+            description="K. plans around these. Changes apply to future plans, not to tasks already scheduled."
           >
-            <span>{notice.message}</span>
-            <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => setNotice(null)} aria-label="Dismiss">
-              <CloseIcon />
-            </button>
-          </div>
-        )}
+            {profile === null ? (
+              profileError ? (
+                <p className="notice notice-error" role="alert">
+                  {profileError}
+                </p>
+              ) : (
+                <RoutineSkeleton />
+              )
+            ) : (
+              <RoutineFields profile={profile} onChange={change} idPrefix="settings" />
+            )}
+          </Section>
 
-        <SettingsSection
-          title="Daily routine"
-          description="K. plans around these. Changes apply to future plans, not to tasks already scheduled."
-        >
-          {profile === null ? (
-            <div className="settings-skeleton">
-              <div className="skeleton" style={{ height: 36 }} />
-              <div className="skeleton" style={{ height: 36 }} />
-              <div className="skeleton" style={{ height: 36, width: "60%" }} />
+          <Section
+            id="set-notes"
+            title="Preferences"
+            description="Classes, habits and rules of thumb, written the way you'd tell a friend."
+          >
+            {profile === null ? (
+              <div className="skeleton" style={{ height: 96 }} />
+            ) : (
+              <RoutineNotes value={profile.routine} onChange={(value) => change("routine", value)} id="settings-notes" />
+            )}
+          </Section>
+
+          {profile !== null && (
+            <div className={`savebar${isProfileDirty || isSaving ? " is-visible" : ""}`} aria-hidden={!isProfileDirty && !isSaving}>
+              <p className="savebar-text">{profileError ? profileError : "You have unsaved changes."}</p>
+              <button
+                className="btn btn-ghost"
+                type="button"
+                onClick={() => setProfile(savedProfile)}
+                disabled={!isProfileDirty || isSaving}
+                tabIndex={isProfileDirty ? 0 : -1}
+              >
+                Discard
+              </button>
+              <button className="btn btn-primary" type="submit" disabled={!isProfileDirty || isSaving} tabIndex={isProfileDirty ? 0 : -1}>
+                {isSaving && <Spinner small />}
+                {isSaving ? "Saving…" : "Save changes"}
+              </button>
             </div>
-          ) : (
-            <form className="settings-form" onSubmit={handleProfileSave}>
-              <div className="field-row">
-                <div className="field">
-                  <label className="field-label" htmlFor="wake_time">Wake up</label>
-                  <input
-                    className="input"
-                    id="wake_time"
-                    name="wake_time"
-                    type="time"
-                    value={profile.wake_time}
-                    onChange={handleProfileChange}
-                    required
-                  />
-                </div>
-
-                <div className="field">
-                  <label className="field-label" htmlFor="sleep_time">Go to sleep</label>
-                  <input
-                    className="input"
-                    id="sleep_time"
-                    name="sleep_time"
-                    type="time"
-                    value={profile.sleep_time}
-                    onChange={handleProfileChange}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="field-row">
-                <div className="field">
-                  <label className="field-label" htmlFor="focus_time">Best focus</label>
-                  <select
-                    className="select"
-                    id="focus_time"
-                    name="focus_time"
-                    value={profile.focus_time}
-                    onChange={handleProfileChange}
-                    required
-                  >
-                    {FOCUS_TIMES.map(({ value, label }) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="field">
-                  <label className="field-label" htmlFor="focus_length">Focus block (minutes)</label>
-                  <input
-                    className="input"
-                    id="focus_length"
-                    name="focus_length"
-                    type="number"
-                    min={5}
-                    max={240}
-                    step={5}
-                    value={profile.focus_length}
-                    onChange={handleProfileChange}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="field">
-                <label className="field-label" htmlFor="routine">
-                  Routine and preferences <span className="field-optional">Optional</span>
-                </label>
-                <textarea
-                  className="input textarea"
-                  id="routine"
-                  name="routine"
-                  rows={4}
-                  maxLength={2000}
-                  value={profile.routine}
-                  onChange={handleProfileChange}
-                  placeholder="e.g. Gym Mon/Wed/Fri at 6pm. No meetings before 10am."
-                />
-                <p className="field-hint">Anything else K. should plan around, in your own words.</p>
-              </div>
-
-              <div className="settings-actions">
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  onClick={() => setProfile(savedProfile)}
-                  disabled={!isProfileDirty || isSaving}
-                >
-                  Reset
-                </button>
-                <button
-                  className="btn btn-primary"
-                  type="submit"
-                  disabled={!isProfileDirty || isSaving}
-                >
-                  {isSaving && <span className="spinner" />}
-                  {isSaving ? "Saving…" : "Save changes"}
-                </button>
-              </div>
-            </form>
           )}
-        </SettingsSection>
+        </form>
 
-        <SettingsSection
-          title="Integrations"
-          description="Keep K. and your calendar in sync, in both directions."
+        <Section
+          id="set-google"
+          title="Google Calendar"
+          description="Existing events become fixed commitments, and what K. plans shows up in Google Calendar."
         >
-          <div className="integration">
-            <span className="integration-logo">
+          {callbackNotice && (
+            <p className={`notice notice-${callbackNotice.type}`} role={callbackNotice.type === "error" ? "alert" : "status"}>
+              {callbackNotice.message}
+            </p>
+          )}
+          <div className="set-row">
+            <span className="set-row-icon">
               <GoogleIcon size={18} />
             </span>
-            <div className="integration-info">
-              <p className="integration-name">Google Calendar</p>
-              <p className="integration-status">
-                <span
-                  className={`status-dot${connected ? " is-on" : ""}`}
-                  aria-hidden="true"
-                />
-                {connected === null
-                  ? "Checking…"
-                  : connected
-                    ? "Connected — events sync both ways"
-                    : "Not connected"}
+            <div className="set-row-text">
+              <p className="set-row-title">Google Calendar</p>
+              <p className="set-row-sub">
+                <span className={`status-dot${connected ? " is-on" : ""}`} aria-hidden="true" />
+                {connected === null ? (googleError ? "Status unavailable" : "Checking…") : connected ? "Connected, syncing both ways" : "Not connected"}
               </p>
             </div>
-
             {connected ? (
-              <button
-                className="btn btn-secondary"
-                type="button"
-                onClick={handleDisconnect}
-                disabled={isWorking}
-              >
+              <button className="btn btn-secondary" type="button" onClick={handleDisconnect} disabled={isWorking}>
+                {isWorking && <Spinner small />}
                 {isWorking ? "Disconnecting…" : "Disconnect"}
               </button>
             ) : (
-              <button
-                className="btn btn-primary"
-                type="button"
-                onClick={handleConnect}
-                disabled={isWorking || connected === null}
-              >
+              <button className="btn btn-primary" type="button" onClick={handleConnect} disabled={isWorking || connected === null}>
+                {isWorking && <Spinner small />}
                 {isWorking ? "Opening Google…" : "Connect"}
               </button>
             )}
           </div>
-        </SettingsSection>
+          {googleError && (
+            <p className="notice notice-error" role="alert">
+              {googleError}
+            </p>
+          )}
+        </Section>
 
-        <SettingsSection title="Account">
-          <div className="account">
-            <div className="account-info">
-              <p className="integration-name">{user?.name ?? "—"}</p>
-              <p className="integration-status">
-                {[user?.email, user?.timezone].filter(Boolean).join(" · ")}
-              </p>
+        <Section id="set-account" title="Account">
+          <dl className="set-account">
+            <div>
+              <dt>Name</dt>
+              <dd>{user?.name ?? "—"}</dd>
             </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{user?.email ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Time zone</dt>
+              <dd>{user?.timezone ?? "—"}</dd>
+            </div>
+          </dl>
+          <div className="set-actions">
             <button className="btn btn-secondary" type="button" onClick={onSignOut}>
               Sign out
             </button>
+            <button className="btn btn-danger-ghost" type="button" disabled={isSigningOutAll} onClick={handleSignOutAll}>
+              {isSigningOutAll && <Spinner small />}
+              {isSigningOutAll ? "Signing out…" : "Sign out on every device"}
+            </button>
           </div>
-        </SettingsSection>
+          {signOutAllError && (
+            <p className="notice notice-error" role="alert">
+              {signOutAllError}
+            </p>
+          )}
+        </Section>
       </div>
     </main>
   );

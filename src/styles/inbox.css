@@ -1,0 +1,562 @@
+/* Inbox: the date, the composer, what K. is doing, the week. */
+
+/* Inbox: talking to K. and the week on the left, today's shape on the right. */
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--s-7) var(--page-x) var(--s-10);
+}
+
+@media (min-width: 1024px) {
+  .inbox {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 380px);
+    column-gap: clamp(32px, 4vw, 64px);
+  }
+}
+
+.inbox-main {
+  min-width: 0;
+}
+
+.inbox-head {
+  margin-bottom: var(--s-5);
+}
+
+.inbox-date {
+  font-size: var(--fs-3xl);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.inbox-summary {
+  margin-top: var(--s-2);
+  font-size: var(--fs-base);
+  color: var(--ink-2);
+  min-height: 1.5em;
+}
+
+.inbox-error {
+  align-items: center;
+  margin-top: var(--s-5);
+}
+
+.inbox-side {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .inbox-side {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-5));
+    align-self: start;
+    max-height: calc(100svh - var(--header-h) - var(--s-7));
+    overflow-y: auto;
+    padding: var(--s-5);
+    border-radius: var(--r-xl);
+    background: var(--canvas);
+  }
+}
+
+@media (max-width: 767px) {
+  .inbox {
+    padding-top: var(--s-5);
+  }
+
+  .inbox-date {
+    font-size: var(--fs-2xl);
+  }
+}
+
+/* ---------- Composer ---------- */
+
+.composer-box {
+  position: relative;
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 2px rgba(23, 32, 54, 0.04);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+
+.composer-box:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 5px var(--hl-soft);
+}
+
+.composer-input {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  max-height: 260px;
+  padding: 18px 20px 6px;
+  border: none;
+  background: transparent;
+  resize: none;
+  font-size: var(--fs-xl);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-y: auto;
+}
+
+.composer-input::placeholder {
+  color: var(--ink-3);
+}
+
+.composer-input:focus-visible {
+  outline: none;
+}
+
+.composer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 8px 10px 10px 20px;
+}
+
+.composer-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.composer-hint-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: var(--s-3);
+}
+
+@media (max-width: 767px), (hover: none) {
+  .composer-hint-extra {
+    display: none;
+  }
+}
+
+.composer-send {
+  flex-shrink: 0;
+}
+
+/* While K. works: a highlighter stroke runs along the bottom edge. */
+.composer.is-busy .composer-box::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--hl), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: sweep 1.6s var(--ease-out) infinite;
+}
+
+@keyframes sweep {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+
+.composer-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--s-3);
+}
+
+.composer-example {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  background: var(--canvas);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.composer-example:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+
+.composer-example:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+@media (max-width: 639px) {
+  .composer-examples {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--page-x));
+    padding-inline: var(--page-x);
+  }
+
+  .composer-examples::-webkit-scrollbar {
+    display: none;
+  }
+
+  .composer-input {
+    font-size: var(--fs-lg);
+    padding: 14px 16px 4px;
+    min-height: 56px;
+  }
+
+  .composer-bar {
+    padding-left: 16px;
+  }
+}
+
+.composer-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.composer-dialog .composer-examples {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+/* ---------- What K. is doing, and what it did ---------- */
+
+.plan {
+  display: flex;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  animation: dialog-in var(--dur-slow) var(--ease-out);
+}
+
+.plan-running {
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-1) 0;
+}
+
+.plan-prompt {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.plan-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-2);
+}
+
+.plan-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.plan-step-bar {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.plan-steps li.is-done .plan-step-bar {
+  background: var(--ink);
+}
+
+.plan-steps li.is-current .plan-step-bar {
+  background: linear-gradient(90deg, var(--hl) 0 40%, var(--line) 40%);
+  background-size: 250% 100%;
+  animation: step 1.4s var(--ease-out) infinite;
+}
+
+@keyframes step {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.plan-step-label {
+  font-size: var(--fs-xs);
+  font-weight: 550;
+  color: var(--ink-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plan-steps li.is-done .plan-step-label {
+  color: var(--ink-3);
+}
+
+.plan-steps li.is-current .plan-step-label {
+  color: var(--ink);
+}
+
+.plan-done,
+.plan-error {
+  align-items: flex-start;
+  padding: var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--canvas);
+}
+
+.plan-done {
+  box-shadow: inset 3px 0 0 var(--hl);
+}
+
+.plan-error {
+  background: var(--danger-fill);
+}
+
+.plan-error-icon {
+  margin-top: 2px;
+  color: var(--danger);
+}
+
+.plan-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-title {
+  font-weight: 650;
+  font-size: var(--fs-base);
+}
+
+.plan-text {
+  margin-top: 2px;
+  color: var(--ink-2);
+}
+
+.plan-quote {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-quote::before {
+  content: "“";
+}
+
+.plan-quote::after {
+  content: "”";
+}
+
+.plan-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: var(--s-3) calc(-1 * var(--s-2)) 0;
+}
+
+.plan-item {
+  display: grid;
+  grid-template-columns: minmax(9.5em, auto) 1fr;
+  align-items: baseline;
+  gap: var(--s-3);
+  width: 100%;
+  padding: 6px var(--s-2);
+  border-radius: var(--r-sm);
+  text-align: left;
+  font-size: var(--fs-md);
+}
+
+button.plan-item:hover {
+  background: var(--hover);
+}
+
+button.plan-item:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.plan-item-when {
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.plan-item-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-item-name::before {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--work-edge);
+}
+
+.plan-item-personal .plan-item-name::before {
+  background: var(--personal-edge);
+}
+
+.plan-more {
+  padding: 4px var(--s-2);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.plan-actions {
+  display: flex;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
+@media (max-width: 520px) {
+  .plan-item {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .plan-steps {
+    gap: 6px;
+  }
+}
+
+/* ---------- Today timeline (wide screens) ---------- */
+
+.timeline {
+  --tl-gutter: 44px;
+}
+
+.timeline-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--s-4);
+}
+
+.timeline-grid {
+  position: relative;
+}
+
+.timeline-hour {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+
+.timeline-hour span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(-50%);
+  padding-right: 6px;
+  background: var(--canvas);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.timeline-now {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--tl-gutter) - 4px);
+  right: 0;
+  height: 2px;
+  background: var(--now);
+  border-radius: 2px;
+}
+
+.timeline-now::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--now);
+}
+
+.tl-event {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 3px 6px 3px 8px;
+  border-radius: var(--r-xs);
+  overflow: hidden;
+  text-align: left;
+  font-size: var(--fs-xs);
+  line-height: 1.25;
+  color: var(--ev-ink);
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+
+.tl-event:hover {
+  filter: brightness(0.97) saturate(1.1);
+}
+
+.tl-event:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  z-index: 2;
+}
+
+.tl-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-time {
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+.tl-event.is-short {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding-block: 1px;
+}
+
+.tl-event.is-short .tl-time {
+  display: none;
+}
+
+.timeline-empty {
+  margin-top: var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}

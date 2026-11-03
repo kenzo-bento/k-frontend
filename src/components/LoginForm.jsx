@@ -1,8 +1,11 @@
 import { useState } from "react";
+import PasswordInput from "./PasswordInput";
+import { Spinner } from "./ui/controls";
 
 function LoginForm({ onLogin, error }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleSubmit(event) {
@@ -11,7 +14,7 @@ function LoginForm({ onLogin, error }) {
     setIsLoading(true);
 
     try {
-      await onLogin(username, password);
+      await onLogin(username, password, rememberMe);
     } finally {
       setIsLoading(false);
     }
@@ -20,31 +23,39 @@ function LoginForm({ onLogin, error }) {
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
       <div className="field">
-        <label className="field-label" htmlFor="username">Username</label>
+        <label className="field-label" htmlFor="username">
+          Username
+        </label>
         <input
-          className="input"
+          className="input input-lg"
           id="username"
           type="text"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           autoFocus
           required
         />
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="password">Password</label>
-        <input
-          className="input"
+        <label className="field-label" htmlFor="password">
+          Password
+        </label>
+        <PasswordInput
           id="password"
-          type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="current-password"
-          required
         />
       </div>
+
+      <label className="checkbox">
+        <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
+        Keep me signed in
+      </label>
 
       {error && (
         <p className="notice notice-error" role="alert">
@@ -53,7 +64,7 @@ function LoginForm({ onLogin, error }) {
       )}
 
       <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={isLoading}>
-        {isLoading && <span className="spinner" />}
+        {isLoading && <Spinner small />}
         {isLoading ? "Signing in…" : "Sign in"}
       </button>
     </form>

@@ -10,11 +10,11 @@ function LoginPage({ onLogin, onRegister, error }) {
     return (
       <AuthLayout
         title="Create your account"
-        subtitle="Tell K. what you need to do. It plans the week around you."
+        subtitle="Tell K. what you need to do, and it plans your week around you."
         footer={
           <>
             Already have an account?{" "}
-            <button type="button" className="link-button" onClick={() => setIsRegistering(false)}>
+            <button type="button" className="link-btn" onClick={() => setIsRegistering(false)}>
               Sign in
             </button>
           </>
@@ -32,7 +32,7 @@ function LoginPage({ onLogin, onRegister, error }) {
       footer={
         <>
           New to K.?{" "}
-          <button type="button" className="link-button" onClick={() => setIsRegistering(true)}>
+          <button type="button" className="link-btn" onClick={() => setIsRegistering(true)}>
             Create an account
           </button>
         </>

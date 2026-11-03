@@ -121,6 +121,17 @@ export function LockIcon(props) {
   );
 }
 
+export function RepeatIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M3 7.5V7a3 3 0 0 1 3-3h6.5" />
+      <path d="M10.5 2 12.5 4l-2 2" />
+      <path d="M13 8.5V9a3 3 0 0 1-3 3H3.5" />
+      <path d="M5.5 14 3.5 12l2-2" />
+    </Icon>
+  );
+}
+
 export function SparkleIcon(props) {
   return (
     <Icon {...props}>
@@ -133,6 +144,93 @@ export function PlusIcon(props) {
   return (
     <Icon {...props}>
       <path d="M8 3v10M3 8h10" />
+    </Icon>
+  );
+}
+
+export function ClockIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="8" r="5.5" />
+      <path d="M8 5v3l2 1.5" />
+    </Icon>
+  );
+}
+
+export function FlagIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M3.5 14V2.5M3.5 3h7.5l-1.5 3 1.5 3H3.5" />
+    </Icon>
+  );
+}
+
+export function SunIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="8" r="2.75" />
+      <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" />
+    </Icon>
+  );
+}
+
+export function MoonIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M13 9.6A5.5 5.5 0 1 1 6.4 3a4.5 4.5 0 0 0 6.6 6.6Z" />
+    </Icon>
+  );
+}
+
+/** Writing: telling K. something. */
+export function PenIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 13.5h4M10.2 3.3l2.5 2.5M3.5 10.5 10.6 3.4a1.6 1.6 0 0 1 2.2 0l.3.3a1.6 1.6 0 0 1 0 2.2L6 13H3.5v-2.5Z" />
+    </Icon>
+  );
+}
+
+export function DotsIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="3.5" cy="8" r=".9" fill="currentColor" />
+      <circle cx="8" cy="8" r=".9" fill="currentColor" />
+      <circle cx="12.5" cy="8" r=".9" fill="currentColor" />
+    </Icon>
+  );
+}
+
+export function AlertIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="8" r="5.75" />
+      <path d="M8 5v3.5M8 10.75v.25" />
+    </Icon>
+  );
+}
+
+export function CircleIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="8" r="5.75" />
+    </Icon>
+  );
+}
+
+export function CheckCircleIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="8" r="5.75" />
+      <path d="m5.5 8.25 1.75 1.75L10.75 6.5" />
+    </Icon>
+  );
+}
+
+export function LinkIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5l-.5.5M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l.5-.5" />
     </Icon>
   );
 }
