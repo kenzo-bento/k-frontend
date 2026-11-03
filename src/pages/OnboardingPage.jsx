@@ -19,9 +19,11 @@ export default function OnboardingPage({ token, onComplete }) {
   function handleChange(event) {
     const { name, value } = event.target;
 
+    // focus_length stays a string while typing so the field can be cleared;
+    // Number("") is 0, which would put a 0 straight back into the input.
     setProfile((currentProfile) => ({
       ...currentProfile,
-      [name]: name === "focus_length" ? Number(value) : value,
+      [name]: value,
     }));
   }
 
@@ -31,7 +33,10 @@ export default function OnboardingPage({ token, onComplete }) {
     setIsLoading(true);
 
     try {
-      const data = await sign_up({ profile, token });
+      const data = await sign_up({
+        profile: { ...profile, focus_length: Number(profile.focus_length) },
+        token,
+      });
       onComplete?.(data);
     } catch (err) {
       setError(err.message || "Could not save your profile.");
