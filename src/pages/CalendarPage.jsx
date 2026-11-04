@@ -264,11 +264,13 @@ export default function CalendarPage() {
           nonBusinessHoursClass="cal-night"
           eventClass={(arg) => {
             const { task, recent } = arg.event.extendedProps;
+            // The selection placeholder has no task (see EventContent).
+            if (!task) return ["cal-event", "is-selection", arg.isMirror && "is-mirror"].filter(Boolean).join(" ");
             return [
               "cal-event",
-              `cat-${task?.category ?? "work"}`,
-              task?.fixed ? "is-fixed" : "is-flexible",
-              task?.completed && "is-done",
+              `cat-${task.category ?? "work"}`,
+              task.fixed ? "is-fixed" : "is-flexible",
+              task.completed && "is-done",
               recent && "is-new",
               arg.isMirror && "is-mirror",
             ]

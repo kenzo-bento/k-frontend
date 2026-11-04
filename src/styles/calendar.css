@@ -262,6 +262,15 @@
   outline-offset: 1px;
 }
 
+/* The range being selected for a new task: an ink outline on paper. */
+.cal .cal-event.is-selection,
+.cal .cal-event.is-selection.is-mirror {
+  opacity: 1;
+  background: color-mix(in srgb, var(--hl) 22%, var(--paper));
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+}
+
 .cal .cal-event.is-mirror {
   box-shadow: inset 3px 0 0 var(--ev-edge), var(--shadow-float);
   opacity: 0.92;

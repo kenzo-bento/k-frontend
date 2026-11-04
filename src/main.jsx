@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import ErrorBoundary from './components/ui/ErrorBoundary.jsx'
 
 createRoot(document.getElementById('root'), {
   // Report render errors React catches or recovers from, not just crashes.
@@ -12,6 +13,8 @@ createRoot(document.getElementById('root'), {
   onRecoverableError: Sentry.reactErrorHandler(),
 }).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary fullPage>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

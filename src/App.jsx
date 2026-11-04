@@ -7,6 +7,7 @@ import SettingsPage from "./pages/SettingsPage";
 import AppShell from "./components/shell/AppShell";
 import ComposerDialog from "./components/composer/ComposerDialog";
 import { BrandMark } from "./components/ui/controls";
+import ErrorBoundary from "./components/ui/ErrorBoundary";
 import { ToastProvider } from "./components/ui/Toast";
 import { PlannerProvider } from "./state/planner";
 import { SessionContext } from "./state/session";
@@ -245,15 +246,18 @@ function App() {
             onSignOut={handleSignOut}
             onCompose={openComposer}
           >
-            {currentPage === "settings" ? (
-              <SettingsPage user={user} onSignOut={handleSignOut} />
-            ) : currentPage === "calendar" ? (
-              <Suspense fallback={<PageFallback />}>
-                <CalendarPage />
-              </Suspense>
-            ) : (
-              <InboxPage composerRef={inboxComposer} />
-            )}
+            {/* Keyed by page: moving to another page clears a crash. */}
+            <ErrorBoundary key={currentPage} onReset={currentPage === "inbox" ? undefined : () => navigate("inbox")}>
+              {currentPage === "settings" ? (
+                <SettingsPage user={user} onSignOut={handleSignOut} />
+              ) : currentPage === "calendar" ? (
+                <Suspense fallback={<PageFallback />}>
+                  <CalendarPage />
+                </Suspense>
+              ) : (
+                <InboxPage composerRef={inboxComposer} />
+              )}
+            </ErrorBoundary>
           </AppShell>
 
           {composerOpen && (

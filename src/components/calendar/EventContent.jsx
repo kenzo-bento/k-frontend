@@ -28,6 +28,18 @@ export default function EventContent({ event, view }) {
   const start = event.start;
   const end = event.end ?? new Date(start.getTime() + 3600000);
   const minutes = (end - start) / 60000;
+
+  // The placeholder FullCalendar draws while a time range is being selected
+  // (selectMirror) carries no task: show it as the task about to be made.
+  if (!task) {
+    return (
+      <span className={`ev ev-selection${minutes <= 30 ? " ev-short" : ""}`}>
+        <span className="ev-title">New task</span>
+        <span className="ev-time tabular">{formatTimeRange(start, end)}</span>
+      </span>
+    );
+  }
+
   const label = describe(task, start, end);
 
   if (view.type === "dayGridMonth") {
