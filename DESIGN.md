@@ -87,6 +87,27 @@ workspace.
 - **Task details** open in a 520px side sheet (bottom sheet on phones)
   and are edited in place.
 
+## Phones and the iOS app
+
+The iPhone build (Capacitor) is the phone layout above, plus these rules.
+
+- **Safe areas:** `--safe-top/bottom/left/right` wrap `env(safe-area-inset-*)`.
+  The top bar grows by `--safe-top` (`--bar-h` is its full height; use it
+  for every sticky offset, never `--header-h`); the tab bar, toasts, the
+  save bar and bottom sheets clear `--safe-bottom`; `--page-x` clears the
+  side insets in landscape.
+- **Keyboard:** `--kb-inset` is the keyboard's height (`src/lib/viewport.js`).
+  Anything pinned to the bottom sits above it, and the tab bar hides while
+  a field in the page has focus.
+- **Touch** (`pointer: coarse`): `--control` is 44px, `--control-sm` 36px
+  with a 44px hit area on icon buttons; menu rows are 44px. Fields are
+  16px text so iOS never zooms into them. Hover styles become pressed
+  (`:active`) styles, since a hover sticks after a tap.
+- **Type on phones:** page titles 26px, section headings 17px, sheet
+  titles 20px; tighter vertical rhythm than desktop (24px between days).
+- **Zoom:** off in the iOS app only (native apps don't zoom); the website
+  keeps pinch zoom.
+
 ## Writing
 
 Sentence case, plain verbs, no all-caps labels. Buttons say what happens

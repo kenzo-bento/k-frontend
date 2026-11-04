@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--s-6) var(--page-x) var(--s-8);
+  padding: calc(var(--s-6) + var(--safe-top)) var(--page-x) calc(var(--s-8) + var(--safe-bottom));
 }
 
 .auth-top {
@@ -299,12 +299,20 @@
 }
 
 @media (max-width: 520px) {
+  .auth-form-side {
+    padding-top: calc(var(--s-4) + var(--safe-top));
+  }
+
   .auth-title {
     font-size: var(--fs-2xl);
   }
 
   .auth-column {
-    padding-top: var(--s-7);
+    padding-top: var(--s-6);
+  }
+
+  .auth-body {
+    margin-top: var(--s-6);
   }
 
   .auth-steps-text {

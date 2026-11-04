@@ -44,8 +44,8 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
   align-items: center;
   gap: var(--s-4);
-  height: var(--header-h);
-  padding: 0 var(--page-x);
+  height: var(--bar-h);
+  padding: var(--safe-top) var(--page-x) 0;
   background: color-mix(in srgb, var(--paper) 90%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -268,7 +268,6 @@
 @media (max-width: 767px) {
   .topbar {
     grid-template-columns: 1fr auto;
-    height: var(--header-h-mobile);
   }
 
   .topnav,
@@ -278,7 +277,7 @@
   }
 
   .shell-main {
-    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom));
   }
 
   .tabbar {
@@ -289,8 +288,8 @@
     bottom: 0;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-    padding: 0 var(--s-2) env(safe-area-inset-bottom);
+    height: calc(var(--tabbar-h) + var(--safe-bottom));
+    padding: 0 max(var(--s-2), var(--safe-right)) var(--safe-bottom) max(var(--s-2), var(--safe-left));
     background: color-mix(in srgb, var(--paper) 92%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -341,6 +340,23 @@
 
   .tab-compose:active .tab-compose-btn {
     transform: scale(0.95);
+  }
+
+  .tab:active {
+    opacity: 0.6;
+  }
+
+  .shell:has(.shell-main :is(input:not([type="checkbox"]), textarea, select):focus) .tabbar {
+    display: none;
+  }
+}
+
+/* Touch: the account button gets a full 44pt target. */
+@media (pointer: coarse) {
+  .account-btn {
+    width: 44px;
+    height: 44px;
+    margin-right: -4px;
   }
 }
 

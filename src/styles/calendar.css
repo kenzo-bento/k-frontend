@@ -7,7 +7,7 @@
 .cal-page {
   display: flex;
   flex-direction: column;
-  height: calc(100svh - var(--header-h));
+  height: calc(100svh - var(--bar-h));
   min-height: 0;
 }
 
@@ -129,6 +129,7 @@
 }
 
 .cal .cal-view {
+  overscroll-behavior: contain;
   border: none;
   font-size: var(--fs-sm);
   color: var(--ink);
@@ -478,18 +479,23 @@
 
 @media (max-width: 767px) {
   .cal-page {
-    height: calc(100svh - var(--header-h-mobile) - var(--tabbar-h) - env(safe-area-inset-bottom));
+    height: calc(100svh - var(--bar-h) - var(--tabbar-h) - var(--safe-bottom));
   }
 
   .cal-toolbar {
     flex-direction: column;
     align-items: stretch;
     gap: var(--s-3);
-    padding: var(--s-4) var(--page-x) var(--s-3);
+    gap: var(--s-2);
+    padding: var(--s-3) var(--page-x) var(--s-2);
   }
 
   .cal-title {
     font-size: var(--fs-xl);
+  }
+
+  .cal-controls .segmented-sm button {
+    min-height: 30px;
   }
 
   .cal-controls {
@@ -501,6 +507,7 @@
   }
 
   .cal-new {
+    flex-shrink: 0;
     width: var(--control-sm);
     padding: 0;
   }
@@ -514,8 +521,10 @@
     --cal-hour: 56px;
   }
 
-  .cal-timeGridDay .cal-day-header {
-    display: none;
+  /* The day strip already names the day. FullCalendar's skeleton sets
+     display with !important, so only !important hides the row. */
+  .cal-timeGridDay .cal-table-header {
+    display: none !important;
   }
 
   .day-strip {
@@ -574,10 +583,21 @@
     box-shadow: var(--ring);
   }
 
+  .day-strip-day:active:not(.is-selected) {
+    background: var(--press);
+  }
+
 }
 
 @media (max-width: 420px) {
   .cal-controls .segmented button {
     padding: 0 8px;
+  }
+}
+
+/* The narrowest phones: the controls take two lines. */
+@media (max-width: 359px) {
+  .cal-controls {
+    flex-wrap: wrap;
   }
 }

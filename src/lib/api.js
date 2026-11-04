@@ -14,6 +14,19 @@
 // URL (local development, where the backend shares the site anyway).
 // Everything else goes straight to VITE_API_URL, because the proxy times
 // out on long requests such as /prompt.
+//
+// In the iOS app there is no cookie. The session belongs to native code
+// (ios/App/App/SessionStore.swift): the refresh token stays in the iOS
+// Keychain, never here, and the KAuth plugin hands this file access tokens
+// only. Login, refresh, resume and logout go through KAuth; every API call
+// still goes through apiFetch with the access token, exactly as in the
+// browser. Native code is the only thing that refreshes, so this file
+// never rotates the refresh token itself.
+
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+const NATIVE = Capacitor.isNativePlatform();
+const KAuth = NATIVE ? registerPlugin("KAuth") : null;
 
 const API_URL = import.meta.env.VITE_API_URL;
 const AUTH_URL =
@@ -97,6 +110,65 @@ export function isSignedIn() {
   return accessToken !== null;
 }
 
+/** True in the iOS app, where the session lives in the Keychain. */
+export const isNativeApp = NATIVE;
+
+// ---------- Native (iOS) session, through the KAuth plugin ----------
+
+// What KAuth rejects with, as the messages the browser path uses.
+const NATIVE_MESSAGES = {
+  INVALID_CREDENTIALS: "Invalid username or password",
+  RATE_LIMITED: "Too many attempts; try again in a minute",
+};
+
+function nativeError(err, fallback) {
+  const error = new Error(NATIVE_MESSAGES[err?.code] ?? fallback);
+  error.code = err?.code;
+  return error;
+}
+
+/** Take an access token from KAuth: { accessToken, expiresAt (ms) }. */
+function adoptNativeToken(result) {
+  const wasSignedIn = accessToken !== null;
+  accessToken = result.accessToken;
+  expiresAt = result.expiresAt;
+  // No timer: SessionStore refreshes on demand, when apiFetch asks.
+  if (!wasSignedIn) notify(true);
+}
+
+if (NATIVE) {
+  // The server ended the session (revoked, expired, signed out everywhere).
+  KAuth.addListener("sessionEnded", () => endSession(false));
+}
+
+async function nativeRefresh() {
+  try {
+    // Hand back the token we hold: if it's still SessionStore's current
+    // one it gets replaced; if another caller already replaced it, we get
+    // the newer one without another refresh.
+    adoptNativeToken(await KAuth.getAccessToken(accessToken ? { rejected: accessToken } : {}));
+    return true;
+  } catch (err) {
+    if (err?.code === "SIGNED_OUT") {
+      endSession(false);
+      return false;
+    }
+    throw nativeError(err, "Refreshing the session failed");
+  }
+}
+
+async function nativeResume() {
+  try {
+    const result = await KAuth.restore();
+    if (!result.signedIn) return false;
+    adoptNativeToken(result);
+    return true;
+  } catch (err) {
+    // UNAVAILABLE: offline, server waking up, or the Keychain still locked.
+    throw nativeError(err, "K. can't be reached right now");
+  }
+}
+
 /**
  * Exchange the refresh cookie for a new access token. Parallel callers
  * share one request. Resolves true when signed in, false when the cookie
@@ -106,6 +178,7 @@ export function isSignedIn() {
 export function refresh() {
   if (!inflight) {
     inflight = (async () => {
+      if (NATIVE) return nativeRefresh();
       const response = await fetch(`${AUTH_URL}/user/auth/refresh`, {
         method: "POST",
         credentials: "include",
@@ -135,7 +208,7 @@ export function refresh() {
 export async function resumeSession({ attempts = 4 } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await refresh();
+      return await (NATIVE ? nativeResume() : refresh());
     } catch (err) {
       if (attempt >= attempts) throw err;
       await new Promise((resolve) => setTimeout(resolve, 1500 * attempt));
@@ -145,6 +218,21 @@ export async function resumeSession({ attempts = 4 } = {}) {
 
 /** Log in; ``rememberMe`` keeps the user signed in across browser restarts. */
 export async function login(username, password, rememberMe = true) {
+  if (NATIVE) {
+    // The app always stays signed in; rememberMe applies to browsers.
+    let result;
+    try {
+      result = await KAuth.login({ username, password });
+    } catch (err) {
+      throw nativeError(err, "K. can't be reached right now");
+    }
+    // Another account was signed in: end its session here first, so
+    // nothing of it carries over into the new one.
+    if (result.accountChanged) endSession(false);
+    adoptNativeToken(result);
+    return;
+  }
+
   const form = new URLSearchParams({ username, password, remember_me: String(rememberMe) });
   const response = await fetch(`${AUTH_URL}/user/token`, {
     method: "POST",
@@ -161,6 +249,16 @@ export async function login(username, password, rememberMe = true) {
 
 /** Sign out here: revoke this browser's refresh token. */
 export async function logout() {
+  if (NATIVE) {
+    // Clears the Keychain, then revokes on the server when it can.
+    try {
+      await KAuth.logout();
+    } finally {
+      endSession(true);
+    }
+    return;
+  }
+
   try {
     await fetch(`${AUTH_URL}/user/auth/logout`, {
       method: "POST",
@@ -174,6 +272,16 @@ export async function logout() {
 
 /** Sign out on every device. */
 export async function logoutAll() {
+  if (NATIVE) {
+    try {
+      await KAuth.logoutAll();
+    } catch (err) {
+      throw nativeError(err, "Signing out everywhere failed");
+    }
+    endSession(true);
+    return;
+  }
+
   const response = await apiFetch(
     "/user/auth/logout-all",
     { method: "POST", headers: CSRF_HEADER, credentials: "include" },

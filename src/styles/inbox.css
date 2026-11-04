@@ -51,9 +51,9 @@
   .inbox-side {
     display: block;
     position: sticky;
-    top: calc(var(--header-h) + var(--s-5));
+    top: calc(var(--bar-h) + var(--s-5));
     align-self: start;
-    max-height: calc(100svh - var(--header-h) - var(--s-7));
+    max-height: calc(100svh - var(--bar-h) - var(--s-7));
     overflow-y: auto;
     padding: var(--s-5);
     border-radius: var(--r-xl);
@@ -63,11 +63,20 @@
 
 @media (max-width: 767px) {
   .inbox {
-    padding-top: var(--s-5);
+    padding-top: var(--s-4);
+    padding-bottom: var(--s-7);
+  }
+
+  .inbox-head {
+    margin-bottom: var(--s-4);
   }
 
   .inbox-date {
     font-size: var(--fs-2xl);
+  }
+
+  .inbox-summary {
+    margin-top: var(--s-1);
   }
 }
 
@@ -187,9 +196,17 @@
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
-.composer-example:hover {
+.composer-example:hover,
+.composer-example:active {
   background: var(--sunken);
   color: var(--ink);
+}
+
+@media (hover: none) {
+  .composer-example:hover:not(:active) {
+    background: var(--canvas);
+    color: var(--ink-2);
+  }
 }
 
 .composer-example:focus-visible {
@@ -208,6 +225,12 @@
 
   .composer-examples::-webkit-scrollbar {
     display: none;
+  }
+
+  .composer-example {
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 14px;
   }
 
   .composer-input {

@@ -116,6 +116,26 @@
   background: var(--canvas);
 }
 
+@media (hover: none) {
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--paper);
+  }
+
+  .btn-secondary:active:not(:disabled) {
+    background: var(--canvas);
+  }
+
+  .btn-ghost:hover:not(:disabled),
+  .icon-btn:hover:not(:disabled) {
+    background: none;
+  }
+
+  .btn-ghost:active:not(:disabled),
+  .icon-btn:active:not(:disabled) {
+    background: var(--press);
+  }
+}
+
 .btn-secondary:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line-2), var(--ring);
 }
@@ -181,6 +201,18 @@
   width: var(--control-sm);
   height: var(--control-sm);
   border-radius: var(--r-sm);
+}
+
+@media (pointer: coarse) {
+  .icon-btn-sm {
+    position: relative;
+  }
+
+  .icon-btn-sm::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
 }
 
 .link-btn {
@@ -327,6 +359,16 @@
 .input-lg {
   height: var(--control-lg);
   font-size: var(--fs-base);
+}
+
+/* iOS zooms the page into any field under 16px and often stays zoomed. */
+@media (pointer: coarse) {
+  .input,
+  .select,
+  .textarea,
+  .input-lg {
+    font-size: 16px;
+  }
 }
 
 .input[type="time"],
@@ -720,6 +762,7 @@
 .dialog-body {
   padding: var(--s-4) var(--s-5) var(--s-5);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .dialog-footer {
@@ -760,20 +803,34 @@
 
 @media (max-width: 767px) {
   .dialog-sheet {
-    margin: auto 0 0;
+    --sheet-max: min(92svh, calc(100svh - var(--safe-top) - var(--s-2) - var(--kb-inset)));
+    margin: auto 0 var(--kb-inset);
     width: 100vw;
     height: auto;
-    max-height: 92svh;
+    max-height: var(--sheet-max);
   }
 
   .dialog-sheet .dialog-panel {
     width: 100vw;
     height: auto;
-    max-height: 92svh;
+    max-height: var(--sheet-max);
     border-left: none;
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     animation-name: sheet-up;
-    padding-bottom: env(safe-area-inset-bottom);
+    /* The keyboard covers the home indicator when it is up. */
+    padding-bottom: max(0px, var(--safe-bottom) - var(--kb-inset));
+  }
+
+  .dialog-header {
+    padding: var(--s-4) var(--s-4) 0;
+  }
+
+  .dialog-body {
+    padding: var(--s-3) var(--s-4) var(--s-4);
+  }
+
+  .dialog-footer {
+    padding: var(--s-3) var(--s-4);
   }
 
   .dialog-sheet .dialog-panel::before {
@@ -787,7 +844,19 @@
   }
 
   .dialog-center {
-    margin: auto auto 16px;
+    margin: auto auto calc(var(--s-4) + max(var(--safe-bottom), var(--kb-inset)));
+    max-height: calc(100svh - var(--safe-top) - var(--s-4) * 2 - max(var(--safe-bottom), var(--kb-inset)));
+  }
+
+  .dialog-center .dialog-panel {
+    max-height: inherit;
+  }
+}
+
+/* iPad (and wide windows): the side sheet clears the status bar. */
+@media (min-width: 768px) {
+  .dialog-sheet .dialog-panel {
+    padding-top: var(--safe-top);
   }
 }
 
@@ -862,6 +931,12 @@
   color: var(--ink-3);
 }
 
+@media (pointer: coarse) {
+  .menu-item {
+    height: var(--control);
+  }
+}
+
 .menu-item:hover,
 .menu-item:focus-visible {
   outline: none;
@@ -915,7 +990,7 @@
 
 @media (max-width: 767px) {
   .toasts {
-    bottom: calc(var(--tabbar-h) + var(--s-3) + env(safe-area-inset-bottom));
+    bottom: calc(var(--s-3) + max(var(--tabbar-h) + var(--safe-bottom), var(--kb-inset)));
   }
 }
 
@@ -978,7 +1053,7 @@
   align-content: center;
   gap: var(--s-5);
   min-height: 100svh;
-  padding: var(--s-6);
+  padding: calc(var(--s-6) + var(--safe-top)) var(--page-x) calc(var(--s-6) + var(--safe-bottom));
   background: var(--paper);
   text-align: center;
 }
@@ -1013,6 +1088,7 @@
 
 .crash-full {
   min-height: 100svh;
+  padding-block: var(--safe-top) var(--safe-bottom);
   justify-content: center;
   margin: 0 auto;
 }

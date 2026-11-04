@@ -20,7 +20,7 @@
 .set-nav {
   grid-area: nav;
   position: sticky;
-  top: calc(var(--header-h) + var(--s-5));
+  top: calc(var(--bar-h) + var(--s-5));
   align-self: start;
   display: flex;
   flex-direction: column;
@@ -82,7 +82,7 @@
   gap: var(--s-5);
   padding: var(--s-7) 0;
   border-top: 1px solid var(--line);
-  scroll-margin-top: calc(var(--header-h) + var(--s-4));
+  scroll-margin-top: calc(var(--bar-h) + var(--s-4));
 }
 
 .set-section:first-child {
@@ -106,7 +106,7 @@
 
   /* A scrolling strip of section tabs under the header. */
   .set-nav {
-    top: var(--header-h);
+    top: var(--bar-h);
     z-index: 5;
     flex-direction: row;
     gap: 4px;
@@ -141,8 +141,31 @@
 }
 
 @media (max-width: 767px) {
-  .set-nav {
-    top: var(--header-h-mobile);
+  .settings {
+    padding-top: var(--s-4);
+    padding-bottom: 96px;
+  }
+
+  /* The sticky tab strip covers the top of each section too. */
+  .set-section {
+    padding-block: var(--s-5);
+    scroll-margin-top: calc(var(--bar-h) + 56px);
+  }
+
+  .set-account div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+@media (pointer: coarse) {
+  .set-nav-link {
+    height: 40px;
+  }
+
+  .length-option,
+  .length-custom .input {
+    height: var(--control);
   }
 }
 
@@ -270,7 +293,7 @@
 
 @media (max-width: 767px) {
   .savebar {
-    bottom: calc(var(--tabbar-h) + var(--s-3) + env(safe-area-inset-bottom));
+    bottom: calc(var(--s-3) + max(var(--tabbar-h) + var(--safe-bottom), var(--kb-inset)));
   }
 }
 

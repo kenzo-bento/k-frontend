@@ -166,6 +166,17 @@
   background: var(--canvas);
 }
 
+/* Touch: a pressed state, not a hover that sticks after the tap. */
+@media (hover: none) {
+  .row:hover {
+    background: none;
+  }
+
+  .row:active {
+    background: var(--canvas);
+  }
+}
+
 .row-skeleton {
   align-items: center;
   padding-block: 13px;
@@ -316,11 +327,27 @@
   inset: -11px;
 }
 
+@media (max-width: 767px) {
+  .agenda {
+    gap: var(--s-6);
+    margin-top: var(--s-7);
+  }
+
+  .day-name {
+    font-size: var(--fs-lg);
+  }
+
+  .day-header {
+    padding-bottom: var(--s-1);
+  }
+}
+
 @media (max-width: 520px) {
   .row {
     grid-template-columns: 22px minmax(0, 1fr);
     grid-template-areas: "check main" ". time";
     row-gap: 2px;
+    padding-block: 11px;
   }
 
   .row .check {
@@ -539,6 +566,21 @@
 .dialog-text svg {
   margin-top: 3px;
   color: var(--ink-3);
+}
+
+@media (max-width: 767px) {
+  .sheet {
+    gap: var(--s-5);
+  }
+
+  .sheet-title {
+    font-size: var(--fs-xl);
+  }
+
+  .sheet-select {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 @media (max-width: 420px) {

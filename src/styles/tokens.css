@@ -103,7 +103,19 @@
   --header-h: 52px;
   --header-h-mobile: 48px;
   --tabbar-h: 60px;
-  --page-x: clamp(16px, 2.6vw, 40px);
+
+  /* iOS safe areas (notch, Dynamic Island, home indicator); zero in
+     desktop browsers. --kb-inset is the height of the on-screen keyboard,
+     kept current by src/lib/viewport.js. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --kb-inset: 0px;
+
+  --page-x: max(clamp(16px, 2.6vw, 40px), var(--safe-left), var(--safe-right));
+  /* What the top bar covers, status bar included. */
+  --bar-h: calc(var(--header-h) + var(--safe-top));
 
   /* Motion */
   --dur-fast: 120ms;
@@ -113,6 +125,21 @@
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
   color-scheme: light;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --bar-h: calc(var(--header-h-mobile) + var(--safe-top));
+  }
+}
+
+/* Touch screens: controls grow to the 44pt iOS minimum. */
+@media (pointer: coarse) {
+  :root {
+    --control-sm: 36px;
+    --control: 44px;
+    --control-lg: 48px;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

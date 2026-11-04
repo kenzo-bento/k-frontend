@@ -1,6 +1,7 @@
 import { useState } from "react";
 import PasswordInput from "./PasswordInput";
 import { Spinner } from "./ui/controls";
+import { isNativeApp } from "../lib/api";
 
 function LoginForm({ onLogin, error }) {
   const [username, setUsername] = useState("");
@@ -52,10 +53,13 @@ function LoginForm({ onLogin, error }) {
         />
       </div>
 
-      <label className="checkbox">
-        <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
-        Keep me signed in
-      </label>
+      {/* The iOS app always stays signed in (the session is in the Keychain). */}
+      {!isNativeApp && (
+        <label className="checkbox">
+          <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
+          Keep me signed in
+        </label>
+      )}
 
       {error && (
         <p className="notice notice-error" role="alert">

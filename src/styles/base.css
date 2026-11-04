@@ -13,6 +13,23 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Touch: no double-tap zoom, and app chrome doesn't open the iOS link
+   preview on a long press. */
+@media (pointer: coarse) {
+  html {
+    touch-action: manipulation;
+  }
+
+  .tab,
+  .topbar a,
+  .set-nav-link,
+  .btn,
+  .icon-btn {
+    -webkit-touch-callout: none;
+  }
 }
 
 body {
