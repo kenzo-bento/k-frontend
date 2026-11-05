@@ -10,6 +10,8 @@ import EventContent from "../components/calendar/EventContent";
 import { CalendarToolbar, DayStrip } from "../components/calendar/CalendarToolbar";
 import { RepeatIcon } from "../components/icons";
 import { modify_task } from "../components/services/task";
+import { get_calendar } from "../components/services/calendar";
+import { apiJson } from "../lib/api";
 import { modify_series, move_occurrence } from "../components/services/recurring";
 import { useCalendarItems } from "../hooks/useCalendarItems";
 import { usePlanner } from "../state/planner";
@@ -84,6 +86,46 @@ export default function CalendarPage() {
     toast.error(error);
     clearError();
   }, [error, toast, clearError]);
+
+  // A tapped reminder links here as /calendar?task=12 or
+  // /calendar?occurrence=3:2026-11-05: go to that day and open the item.
+  useEffect(() => {
+    async function openFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const taskId = params.get("task");
+      const occurrence = params.get("occurrence");
+      if (!taskId && !occurrence) return;
+      window.history.replaceState(null, "", "/calendar");
+
+      try {
+        let item = null;
+        if (taskId) {
+          item = { ...(await apiJson(`/task/${encodeURIComponent(taskId)}`)), kind: "task" };
+        } else {
+          const [ruleId, day] = occurrence.split(":");
+          const midnight = new Date(`${day}T00:00:00Z`);
+          // A day either side covers every timezone.
+          const items = await get_calendar({
+            start: new Date(midnight.getTime() - 86400000),
+            end: new Date(midnight.getTime() + 2 * 86400000),
+          });
+          item = items.find((i) => String(i.recurring_task_id) === ruleId && i.occurrence_date === day) ?? null;
+        }
+        if (!item) {
+          toast.error("That task is no longer on your calendar.");
+          return;
+        }
+        controller.gotoDate(new Date(item.start_time));
+        setOpen(item);
+      } catch {
+        toast.error("That task is no longer on your calendar.");
+      }
+    }
+
+    openFromUrl();
+    window.addEventListener("k:open-item", openFromUrl);
+    return () => window.removeEventListener("k:open-item", openFromUrl);
+  }, [controller, toast]);
 
   // T for today, arrows to move, outside of text fields.
   useEffect(() => {

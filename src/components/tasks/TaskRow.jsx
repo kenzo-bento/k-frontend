@@ -1,4 +1,4 @@
-import { CheckIcon, FlagIcon, GoogleIcon, LockIcon, RepeatIcon } from "../icons";
+import { BellOffIcon, CheckIcon, FlagIcon, GoogleIcon, LockIcon, RepeatIcon } from "../icons";
 import { isOccurrence } from "../../lib/items";
 import { isImported } from "../../lib/tasks";
 import { formatDuration, formatTime } from "../../lib/time";
@@ -38,6 +38,7 @@ export default function TaskRow({ task, onToggle, onOpen, isNew, isPast, pending
   if (recurring) facts.push({ key: "repeat", icon: <RepeatIcon size={12} />, text: task.moved ? "Weekly, moved" : "Weekly" });
   if (task.fixed) facts.push({ key: "fixed", icon: <LockIcon size={12} />, text: "Fixed" });
   if (isImported(task)) facts.push({ key: "google", icon: <GoogleIcon size={11} />, text: "Google" });
+  if (task.reminder_enabled === false && !done) facts.push({ key: "reminder", icon: <BellOffIcon size={12} />, text: "No reminder" });
 
   return (
     <li

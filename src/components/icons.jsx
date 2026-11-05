@@ -235,6 +235,24 @@ export function LinkIcon(props) {
   );
 }
 
+export function BellIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3l1-1Z" />
+      <path d="M6.75 14a1.4 1.4 0 0 0 2.5 0" />
+    </Icon>
+  );
+}
+
+export function BellOffIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M5.2 4.1A4 4 0 0 1 12 7v3.5M4 7v4.5l-1 1h9" />
+      <path d="M6.75 14a1.4 1.4 0 0 0 2.5 0M2.5 2.5l11 11" />
+    </Icon>
+  );
+}
+
 export function GoogleIcon({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">

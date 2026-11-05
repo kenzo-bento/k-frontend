@@ -8,12 +8,13 @@ import AppShell from "./components/shell/AppShell";
 import ComposerDialog from "./components/composer/ComposerDialog";
 import { BrandMark } from "./components/ui/controls";
 import ErrorBoundary from "./components/ui/ErrorBoundary";
-import { ToastProvider } from "./components/ui/Toast";
+import { ToastProvider, useToast } from "./components/ui/Toast";
 import { PlannerProvider } from "./state/planner";
 import { SessionContext } from "./state/session";
 import { get_me, register } from "./components/services/auth";
 import { get_profile } from "./components/services/profile";
 import { login, logout, onAuthChange, resumeSession } from "./lib/api";
+import { disableReminders, openReminderUrl, refreshRegistration } from "./lib/notifications";
 
 // FullCalendar is most of the bundle; load it when the calendar is opened.
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
@@ -48,6 +49,21 @@ function Unreachable({ onRetry }) {
       </button>
     </main>
   );
+}
+
+/** A reminder that arrives while K. is open in the iOS app (main.jsx). */
+function ReminderToasts() {
+  const toast = useToast();
+  useEffect(() => {
+    function show(event) {
+      const { body, url } = event.detail ?? {};
+      if (!body) return;
+      toast.info(body, url ? { label: "View", onClick: () => openReminderUrl(url) } : null);
+    }
+    window.addEventListener("k:reminder", show);
+    return () => window.removeEventListener("k:reminder", show);
+  }, [toast]);
+  return null;
 }
 
 function PageFallback() {
@@ -168,6 +184,9 @@ function App() {
 
     loadProfile();
     loadUser();
+    // If this device already allows notifications, re-register it for
+    // whoever just signed in (a token may have changed). Never prompts.
+    refreshRegistration();
 
     return () => {
       cancelled = true;
@@ -196,6 +215,9 @@ function App() {
   const handleSignOut = useCallback(async () => {
     window.history.pushState(null, "", "/");
     setCurrentPage("inbox");
+    // While still signed in: this device stops getting this account's
+    // reminders. Permission stays, so the next sign-in re-registers quietly.
+    await disableReminders().catch(() => {});
     await logout().catch(() => {});
   }, []);
 
@@ -238,6 +260,7 @@ function App() {
   return (
     <SessionContext.Provider value={session}>
       <ToastProvider>
+        <ReminderToasts />
         <PlannerProvider>
           <AppShell
             currentPage={currentPage}

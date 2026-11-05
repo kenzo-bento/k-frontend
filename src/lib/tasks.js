@@ -11,6 +11,44 @@ export const PRIORITIES = [
   { value: 1, label: "Lowest" },
 ];
 
+// Reminders: 15 minutes before by default (the backend's default too).
+export const REMINDER_DEFAULT_MINUTES = 15;
+export const REMINDER_MAX_MINUTES = 10080; // a week
+export const REMINDER_PRESETS = [
+  { value: 5, label: "5 minutes before" },
+  { value: 15, label: "15 minutes before" },
+  { value: 30, label: "30 minutes before" },
+  { value: 60, label: "1 hour before" },
+  { value: 1440, label: "1 day before" },
+];
+
+/** "15 minutes before", "1 hour 30 minutes before", "When it starts", "No reminder". */
+export function reminderLabel(enabled, minutes) {
+  if (!enabled) return "No reminder";
+  if (minutes === 0) return "When it starts";
+  const preset = REMINDER_PRESETS.find((p) => p.value === minutes);
+  if (preset) return preset.label;
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+  const parts = [];
+  if (days) parts.push(`${days} day${days === 1 ? "" : "s"}`);
+  if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
+  if (mins) parts.push(`${mins} minute${mins === 1 ? "" : "s"}`);
+  return `${parts.join(" ")} before`;
+}
+
+/** The sheet's hint: "Reminds you 15 minutes before it starts." */
+export function reminderSentence(enabled, minutes) {
+  if (!enabled) return "No reminder for this task.";
+  if (minutes === 0) return "Reminds you when it starts.";
+  return `Reminds you ${reminderLabel(true, minutes)} it starts.`;
+}
+
+export function validReminderMinutes(minutes) {
+  return Number.isInteger(minutes) && minutes >= 0 && minutes <= REMINDER_MAX_MINUTES;
+}
+
 export function priorityLabel(priority) {
   return PRIORITIES.find((option) => option.value === priority)?.label ?? "Normal";
 }

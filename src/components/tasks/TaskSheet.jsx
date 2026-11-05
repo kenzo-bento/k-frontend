@@ -12,7 +12,18 @@ import {
 } from "../services/recurring";
 import { CheckIcon, GoogleIcon, LockIcon, RepeatIcon, TrashIcon } from "../icons";
 import { isOccurrence, wallClock, weekday } from "../../lib/items";
-import { CATEGORIES, PRIORITIES, scheduleLabel, setTaskCompleted, isImported } from "../../lib/tasks";
+import {
+  CATEGORIES,
+  PRIORITIES,
+  REMINDER_DEFAULT_MINUTES,
+  REMINDER_MAX_MINUTES,
+  REMINDER_PRESETS,
+  reminderSentence,
+  scheduleLabel,
+  setTaskCompleted,
+  isImported,
+  validReminderMinutes,
+} from "../../lib/tasks";
 import { dayHeading, formatDay, formatDuration, formatTimeRange, fromInputs, toDateInput, toTimeInput } from "../../lib/time";
 
 function initialForm(task, range) {
@@ -27,7 +38,13 @@ function initialForm(task, range) {
     category: task?.category ?? "work",
     priority: task?.priority ?? 3,
     fixed: task?.fixed ?? true,
+    reminderEnabled: task?.reminder_enabled ?? true,
+    reminderMinutes: task?.reminder_minutes_before ?? REMINDER_DEFAULT_MINUTES,
   };
+}
+
+function reminderFields(form) {
+  return { reminder_enabled: form.reminderEnabled, reminder_minutes_before: Number(form.reminderMinutes) };
 }
 
 function sameForm(a, b) {
@@ -65,9 +82,14 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
   // For an occurrence: the action waiting for "this event / all events".
   const [scopeFor, setScopeFor] = useState(null);
   const [error, setError] = useState("");
+  // Custom reminder time: shown when the offset isn't one of the presets.
+  const [customReminder, setCustomReminder] = useState(
+    () => !REMINDER_PRESETS.some((p) => p.value === baseline.reminderMinutes)
+  );
 
   const { start, end } = formTimes(form);
   const dirty = !sameForm(form, baseline);
+  const reminderValid = !form.reminderEnabled || validReminderMinutes(Number(form.reminderMinutes));
   const busy = isSaving || isCompleting;
 
   function update(field, value) {
@@ -107,7 +129,9 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
       form.name.trim() === item.name &&
       form.category === item.category &&
       Number(form.priority) === item.priority &&
-      form.fixed === item.fixed;
+      form.fixed === item.fixed &&
+      form.reminderEnabled === baseline.reminderEnabled &&
+      Number(form.reminderMinutes) === Number(baseline.reminderMinutes);
 
     if (scopeFor === "delete") {
       return run(
@@ -132,6 +156,7 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
                   category: form.category,
                   priority: Number(form.priority),
                   fixed: form.fixed,
+                  ...reminderFields(form),
                 },
               }),
         "Changes saved"
@@ -149,6 +174,7 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
             end_time: wallClock(end),
             category: form.category,
             fixed: form.fixed,
+            ...reminderFields(form),
           },
         }),
       "Series updated"
@@ -157,7 +183,7 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!form.name.trim() || (!isNew && !dirty)) return;
+    if (!form.name.trim() || (!isNew && !dirty) || !reminderValid) return;
 
     if (recurring) {
       setScopeFor("save");
@@ -174,6 +200,7 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
       category: form.category,
       priority: Number(form.priority),
       fixed: form.fixed,
+      ...reminderFields(form),
     };
 
     try {
@@ -293,7 +320,7 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
         type="submit"
         form="task-sheet"
         className="btn btn-primary"
-        disabled={busy || !form.name.trim() || (!isNew && !dirty)}
+        disabled={busy || !form.name.trim() || (!isNew && !dirty) || !reminderValid}
       >
         {isSaving && <Spinner small />}
         {isNew ? (isSaving ? "Adding…" : "Add task") : isSaving ? "Saving…" : "Save changes"}
@@ -464,6 +491,67 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
               </Switch>
               <p id="sheet-fixed-hint" className="field-hint sheet-hint">
                 {scheduleLabel({ ...task, fixed: form.fixed }).split(": ")[1]}.
+              </p>
+            </dd>
+          </div>
+
+          <div className="sheet-field">
+            <dt>Reminder</dt>
+            <dd className="sheet-reminder">
+              <Switch
+                checked={form.reminderEnabled}
+                onChange={(value) => update("reminderEnabled", value)}
+                describedBy="sheet-reminder-hint"
+              >
+                {form.reminderEnabled ? "On" : "Off"}
+              </Switch>
+              {form.reminderEnabled && (
+                <span className="sheet-reminder-time">
+                  <select
+                    className="select sheet-select"
+                    aria-label="When to remind you"
+                    value={customReminder ? "custom" : String(form.reminderMinutes)}
+                    onChange={(event) => {
+                      if (event.target.value === "custom") {
+                        setCustomReminder(true);
+                        return;
+                      }
+                      setCustomReminder(false);
+                      update("reminderMinutes", Number(event.target.value));
+                    }}
+                  >
+                    {REMINDER_PRESETS.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                    <option value="custom">Custom…</option>
+                  </select>
+                  {customReminder && (
+                    <span className="sheet-reminder-custom">
+                      <input
+                        className="input tabular"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={REMINDER_MAX_MINUTES}
+                        step={1}
+                        value={form.reminderMinutes}
+                        onChange={(event) =>
+                          update("reminderMinutes", event.target.value === "" ? "" : Number(event.target.value))
+                        }
+                        aria-label="Minutes before"
+                        aria-invalid={!reminderValid}
+                      />
+                      <span aria-hidden="true">min before</span>
+                    </span>
+                  )}
+                </span>
+              )}
+              <p id="sheet-reminder-hint" className={`field-hint sheet-hint${reminderValid ? "" : " field-error"}`}>
+                {reminderValid
+                  ? reminderSentence(form.reminderEnabled, Number(form.reminderMinutes))
+                  : `Enter 0 to ${REMINDER_MAX_MINUTES} minutes (up to a week).`}
               </p>
             </dd>
           </div>

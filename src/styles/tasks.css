@@ -505,6 +505,37 @@
   margin-top: 6px;
 }
 
+.sheet-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+
+.sheet-reminder .sheet-hint {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
+.sheet-reminder-time {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.sheet-reminder-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.sheet-reminder-custom .input {
+  width: 84px;
+}
+
 .segmented .swatch {
   margin-right: 6px;
 }

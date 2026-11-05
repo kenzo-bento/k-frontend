@@ -4,9 +4,16 @@ import { get_profile, update_profile } from "../components/services/profile";
 import RoutineFields, { RoutineNotes } from "../components/routine/RoutineFields";
 import { Spinner } from "../components/ui/controls";
 import { useToast } from "../components/ui/Toast";
-import { GoogleIcon } from "../components/icons";
+import { BellIcon, GoogleIcon } from "../components/icons";
 import { useSession } from "../state/session";
 import { logoutAll } from "../lib/api";
+import {
+  disableReminders,
+  enableReminders,
+  isRegisteredHere,
+  reminderPermission,
+  reminderSupport,
+} from "../lib/notifications";
 
 // The API returns times as HH:MM:SS; time inputs want HH:MM.
 function toFormProfile(data) {
@@ -53,6 +60,7 @@ function readCallbackNotice() {
 const SECTIONS = [
   { id: "set-routine", label: "Your day" },
   { id: "set-notes", label: "Preferences" },
+  { id: "set-reminders", label: "Reminders" },
   { id: "set-google", label: "Google Calendar" },
   { id: "set-account", label: "Account" },
 ];
@@ -130,6 +138,114 @@ function Section({ id, title, description, children }) {
       </div>
       <div className="set-body">{children}</div>
     </section>
+  );
+}
+
+/**
+ * Reminders on this device. The only place K. asks the system for
+ * notification permission: when the user turns reminders on.
+ */
+function ReminderSettings() {
+  const toast = useToast();
+  const support = reminderSupport();
+  const [permission, setPermission] = useState(null);
+  const [registered, setRegistered] = useState(isRegisteredHere);
+  const [isWorking, setIsWorking] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    function refresh() {
+      setRegistered(isRegisteredHere());
+      reminderPermission().then((value) => !cancelled && setPermission(value), () => !cancelled && setPermission("denied"));
+    }
+    refresh();
+    // The quiet re-registration after sign-in may finish after this renders.
+    window.addEventListener("k:reminders-changed", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("k:reminders-changed", refresh);
+    };
+  }, []);
+
+  async function turnOn() {
+    setError("");
+    setIsWorking(true);
+    try {
+      const on = await enableReminders();
+      setPermission(await reminderPermission());
+      setRegistered(on && isRegisteredHere());
+      if (on) toast.success("Reminders on");
+    } catch (err) {
+      setError(err.message || "Turning on reminders failed. Try again in a moment.");
+    } finally {
+      setIsWorking(false);
+    }
+  }
+
+  async function turnOff() {
+    setIsWorking(true);
+    await disableReminders();
+    setRegistered(false);
+    setIsWorking(false);
+    toast.success("Reminders off on this device");
+  }
+
+  if (support === "home-screen") {
+    return (
+      <p className="notice notice-info">
+        On iPhone and iPad, reminders work when K. is on your Home Screen: tap Share, then Add to Home Screen, and open
+        K. from there.
+      </p>
+    );
+  }
+  if (support === "unsupported") {
+    return <p className="notice notice-info">This browser can't show reminders. Try K. in another browser or the iOS app.</p>;
+  }
+
+  const on = registered && permission === "granted";
+  const blocked = permission === "denied";
+
+  return (
+    <>
+      <div className="set-row">
+        <span className="set-row-icon">
+          <BellIcon size={18} />
+        </span>
+        <div className="set-row-text">
+          <p className="set-row-title">{support === "native" ? "This iPhone" : "This browser"}</p>
+          <p className="set-row-sub">
+            <span className={`status-dot${on ? " is-on" : ""}`} aria-hidden="true" />
+            {permission === null ? "Checking…" : on ? "Reminders on" : blocked ? "Notifications blocked" : "Reminders off"}
+          </p>
+        </div>
+        {on ? (
+          <button className="btn btn-secondary" type="button" onClick={turnOff} disabled={isWorking}>
+            Turn off
+          </button>
+        ) : (
+          !blocked &&
+          permission !== null && (
+            <button className="btn btn-primary" type="button" onClick={turnOn} disabled={isWorking}>
+              {isWorking && <Spinner small />}
+              {isWorking ? "Turning on…" : "Turn on"}
+            </button>
+          )
+        )}
+      </div>
+      {blocked && (
+        <p className="notice notice-info">
+          {support === "native"
+            ? "Notifications for K. are off in iOS. Turn them on in Settings › K. › Notifications, then come back here."
+            : "Notifications for K. are blocked in this browser. Allow them in the site settings, then come back here."}
+        </p>
+      )}
+      {error && (
+        <p className="notice notice-error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -332,6 +448,14 @@ export default function SettingsPage({ user, onSignOut }) {
             </div>
           )}
         </form>
+
+        <Section
+          id="set-reminders"
+          title="Reminders"
+          description="K. reminds you before each task, 15 minutes before unless you change it on the task. Turn reminders on for each phone or browser you use."
+        >
+          <ReminderSettings />
+        </Section>
 
         <Section
           id="set-google"
