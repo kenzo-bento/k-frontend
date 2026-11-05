@@ -11,7 +11,10 @@ import Foundation
 //
 // Intents run without opening the app: iOS launches K. in the background,
 // without the web view, and SessionStore signs the request in from the
-// Keychain. They need the phone unlocked: they read or change the schedule.
+// Keychain. They run while the phone is locked ("Allow Siri When Locked"),
+// reads and changes alike, by the owner's choice: anyone holding the locked
+// phone can use them. The Keychain item is AfterFirstUnlock, so after a
+// restart they work only once the phone has been unlocked once.
 
 // MARK: - Check in with K.
 
@@ -21,7 +24,7 @@ struct TalkToKIntent: AppIntent {
     static var title: LocalizedStringResource = "Check In with K."
     static var description = IntentDescription("Ask K. what's cooking today or tomorrow, or what's next, or tell it something to plan.")
     static var openAppWhenRun: Bool = false
-    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     /// Not part of any phrase, so Siri asks for it with this dialog and
     /// takes the user's next answer as the value: Apple's way to get a
@@ -62,7 +65,7 @@ struct TellKIntent: AppIntent {
     static var title: LocalizedStringResource = "Ask K. to Plan"
     static var description = IntentDescription("Tell K. what you need to do, like “I have an exam on Friday,” and K. plans it.")
     static var openAppWhenRun: Bool = false
-    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     @Parameter(title: "Request", requestValueDialog: IntentDialog("What should K. plan?"))
     var request: String
@@ -86,7 +89,7 @@ struct PlanMyDayIntent: AppIntent {
     static var title: LocalizedStringResource = "Plan My Day with K."
     static var description = IntentDescription("Ask K. to plan your day.")
     static var openAppWhenRun: Bool = false
-    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         .result(dialog: try await planDialog(for: "Plan my day today."))
@@ -114,7 +117,7 @@ struct WhatsNextIntent: AppIntent {
     static var title: LocalizedStringResource = "What's Next"
     static var description = IntentDescription("Hear what you're on now in K. and what's next today.")
     static var openAppWhenRun: Bool = false
-    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         do {
@@ -144,7 +147,7 @@ struct GetKScheduleIntent: AppIntent {
     static var title: LocalizedStringResource = "What's Cooking"
     static var description = IntentDescription("Hear what's on your K. schedule today or tomorrow.")
     static var openAppWhenRun: Bool = false
-    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     @Parameter(title: "Day", default: .today)
     var day: ScheduleDay
