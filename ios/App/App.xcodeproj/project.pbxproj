@@ -12,6 +12,7 @@
 		4B5E55A00000000000000201 /* KeychainSessionStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E55A00000000000000101 /* KeychainSessionStorage.swift */; };
 		4B5E55A00000000000000202 /* AuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E55A00000000000000102 /* AuthPlugin.swift */; };
 		4B5E55A00000000000000203 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E55A00000000000000103 /* MainViewController.swift */; };
+		4B5E55A00000000000000204 /* GooglePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E55A00000000000000104 /* GooglePlugin.swift */; };
 		4B5E55A00000000000000210 /* KAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E55A00000000000000110 /* KAPI.swift */; };
 		4B5E55A00000000000000211 /* SiriActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E55A00000000000000111 /* SiriActions.swift */; };
 		4B5E55A00000000000000212 /* KIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E55A00000000000000112 /* KIntents.swift */; };
@@ -32,6 +33,7 @@
 		4B5E55A00000000000000101 /* KeychainSessionStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSessionStorage.swift; sourceTree = "<group>"; };
 		4B5E55A00000000000000102 /* AuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthPlugin.swift; sourceTree = "<group>"; };
 		4B5E55A00000000000000103 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		4B5E55A00000000000000104 /* GooglePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GooglePlugin.swift; sourceTree = "<group>"; };
 		4B5E55A00000000000000110 /* KAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KAPI.swift; sourceTree = "<group>"; };
 		4B5E55A00000000000000111 /* SiriActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriActions.swift; sourceTree = "<group>"; };
 		4B5E55A00000000000000112 /* KIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KIntents.swift; sourceTree = "<group>"; };
@@ -86,6 +88,7 @@
 				4B5E55A00000000000000101 /* KeychainSessionStorage.swift */,
 				4B5E55A00000000000000102 /* AuthPlugin.swift */,
 				4B5E55A00000000000000103 /* MainViewController.swift */,
+				4B5E55A00000000000000104 /* GooglePlugin.swift */,
 				4B5E55A00000000000000110 /* KAPI.swift */,
 				4B5E55A00000000000000111 /* SiriActions.swift */,
 				4B5E55A00000000000000112 /* KIntents.swift */,
@@ -190,6 +193,7 @@
 				4B5E55A00000000000000201 /* KeychainSessionStorage.swift in Sources */,
 				4B5E55A00000000000000202 /* AuthPlugin.swift in Sources */,
 				4B5E55A00000000000000203 /* MainViewController.swift in Sources */,
+				4B5E55A00000000000000204 /* GooglePlugin.swift in Sources */,
 				4B5E55A00000000000000210 /* KAPI.swift in Sources */,
 				4B5E55A00000000000000211 /* SiriActions.swift in Sources */,
 				4B5E55A00000000000000212 /* KIntents.swift in Sources */,

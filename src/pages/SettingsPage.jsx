@@ -448,8 +448,16 @@ export default function SettingsPage({ user, onSignOut }) {
     setIsWorking(true);
 
     try {
-      // Leaves the app on success, so working is only reset on failure.
-      await start_google_connect();
+      const outcome = await start_google_connect();
+      // In the browser the page has left for Google; nothing more to do.
+      if (outcome === undefined) return;
+      // In the iPhone app the page stays: true when connected, false when
+      // the sign-in sheet was closed.
+      if (outcome) {
+        setConnected(true);
+        setCallbackNotice({ type: "success", message: "Google Calendar connected." });
+      }
+      setIsWorking(false);
     } catch (err) {
       setGoogleError(err.message);
       setIsWorking(false);
