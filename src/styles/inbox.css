@@ -177,62 +177,7 @@
   }
 }
 
-.composer-examples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: var(--s-3);
-}
-
-.composer-example {
-  height: 30px;
-  padding: 0 11px;
-  border-radius: var(--r-pill);
-  background: var(--canvas);
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-}
-
-.composer-example:hover,
-.composer-example:active {
-  background: var(--sunken);
-  color: var(--ink);
-}
-
-@media (hover: none) {
-  .composer-example:hover:not(:active) {
-    background: var(--canvas);
-    color: var(--ink-2);
-  }
-}
-
-.composer-example:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
-}
-
 @media (max-width: 639px) {
-  .composer-examples {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: calc(-1 * var(--page-x));
-    padding-inline: var(--page-x);
-  }
-
-  .composer-examples::-webkit-scrollbar {
-    display: none;
-  }
-
-  .composer-example {
-    flex-shrink: 0;
-    height: 36px;
-    padding: 0 14px;
-  }
-
   .composer-input {
     font-size: var(--fs-lg);
     padding: 14px 16px 4px;
@@ -248,11 +193,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
-}
-
-.composer-dialog .composer-examples {
-  margin-inline: 0;
-  padding-inline: 0;
 }
 
 /* ---------- What K. is doing, and what it did ---------- */
@@ -495,8 +435,8 @@ button.plan-item:focus-visible {
   right: 10px;
 }
 
-/* Suggested answers: shaped like the composer's example chips (words you
-   could say), with an edge because these send as soon as they're chosen. */
+/* Suggested answers ("which one"): pills with an edge, sent as soon as
+   they're chosen. */
 .plan-replies {
   display: flex;
   flex-wrap: wrap;

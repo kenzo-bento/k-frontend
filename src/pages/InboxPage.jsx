@@ -97,7 +97,6 @@ export default function InboxPage({ composerRef }) {
           onSubmit={handleSubmit}
           busy={Boolean(planner.run)}
           answering={asking}
-          showExamples={!showFeedback}
         />
 
         {planner.run && <PlanningStatus run={planner.run} />}

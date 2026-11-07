@@ -1,20 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { Spinner } from "../ui/controls";
 
-const EXAMPLES = [
-  "I have a neuroscience exam next Friday",
-  "Gym three times this week, evenings",
-  "Meeting with my advisor Friday at 10",
-  "Block time for research on Wednesday",
-];
-
 /**
  * Tell K. what you need to do, in your own words. Enter sends; Shift+Enter
  * starts a new line. Controlled: the parent owns ``value``. ``answering``:
  * K. asked a question, and what's typed here is the answer.
  */
 const Composer = forwardRef(function Composer(
-  { value, onChange, onSubmit, busy = false, answering = false, autoFocus = false, showExamples = true, id = "composer" },
+  { value, onChange, onSubmit, busy = false, answering = false, autoFocus = false, id = "composer" },
   ref
 ) {
   const textareaRef = useRef(null);
@@ -86,23 +79,6 @@ const Composer = forwardRef(function Composer(
         </div>
       </div>
 
-      {showExamples && !answering && !value && !busy && (
-        <div className="composer-examples" aria-label="Examples">
-          {EXAMPLES.map((example) => (
-            <button
-              key={example}
-              type="button"
-              className="composer-example"
-              onClick={() => {
-                onChange(example);
-                textareaRef.current?.focus();
-              }}
-            >
-              {example}
-            </button>
-          ))}
-        </div>
-      )}
     </form>
   );
 });

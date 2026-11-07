@@ -68,8 +68,7 @@ K.'s replies to a request sit under the composer as one card family
 (`.plan`, canvas fill), told apart by their left edge: highlighter for a
 finished plan, ink when K. asks a question, a danger fill for an error. A
 question reads as K.'s turn: the question in the display face, the request
-quoted under it, suggested answers as pills (the composer's example-chip
-shape, with an edge because they send at once), and a typed answer in a
+quoted under it, suggested answers as edged pills (they send at once), and a typed answer in a
 small composer frame with the composer's focus ring and an "Answer" button
 inside it. Dismissing is the card's × button, as on a result.
 

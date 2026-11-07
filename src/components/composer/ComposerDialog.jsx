@@ -27,7 +27,6 @@ export default function ComposerDialog({ onClose, onViewCalendar }) {
           busy={Boolean(planner.run)}
           answering={Boolean(planner.clarification)}
           autoFocus
-          showExamples={!planner.result && !planner.error}
         />
         {planner.run && <PlanningStatus run={planner.run} />}
         {!planner.run && planner.clarification && (
