@@ -385,3 +385,26 @@
     font-size: var(--fs-2xl);
   }
 }
+
+/* Asks to switch time zones after travelling; sits above the page. */
+.tz-banner-wrap {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--s-3) var(--page-x) 0;
+}
+
+.tz-banner {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tz-banner strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tz-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}

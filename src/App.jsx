@@ -8,6 +8,7 @@ import AppShell from "./components/shell/AppShell";
 import ComposerDialog from "./components/composer/ComposerDialog";
 import { BrandMark } from "./components/ui/controls";
 import ErrorBoundary from "./components/ui/ErrorBoundary";
+import TimezoneBanner from "./components/shell/TimezoneBanner";
 import { ToastProvider, useToast } from "./components/ui/Toast";
 import { PlannerProvider } from "./state/planner";
 import { SessionContext } from "./state/session";
@@ -269,10 +270,11 @@ function App() {
             onSignOut={handleSignOut}
             onCompose={openComposer}
           >
+            <TimezoneBanner user={user} onChange={setUser} />
             {/* Keyed by page: moving to another page clears a crash. */}
             <ErrorBoundary key={currentPage} onReset={currentPage === "inbox" ? undefined : () => navigate("inbox")}>
               {currentPage === "settings" ? (
-                <SettingsPage user={user} onSignOut={handleSignOut} />
+                <SettingsPage user={user} onSignOut={handleSignOut} onUserChange={setUser} />
               ) : currentPage === "calendar" ? (
                 <Suspense fallback={<PageFallback />}>
                   <CalendarPage />

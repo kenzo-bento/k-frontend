@@ -29,6 +29,12 @@ export function get_me() {
   return apiJson("/user/me", {}, { failure: "Loading account failed" });
 }
 
+/** Set the time zone K. plans in; resolves with the updated user. */
+export function update_timezone(timezone) {
+  return apiJson(`/user/me?${new URLSearchParams({ timezone })}`, { method: "PATCH" },
+                 { failure: "Changing your time zone failed" });
+}
+
 /** Delete the account and everything in it, for good. Fails with
  * "Incorrect password" (status 403) when the password is wrong. */
 export function delete_account({ password }) {

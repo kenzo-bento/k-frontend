@@ -5,7 +5,8 @@ import RoutineFields, { RoutineNotes } from "../components/routine/RoutineFields
 import { Spinner } from "../components/ui/controls";
 import Dialog from "../components/ui/Dialog";
 import PasswordInput from "../components/PasswordInput";
-import { delete_account } from "../components/services/auth";
+import { delete_account, update_timezone } from "../components/services/auth";
+import { allTimeZones, deviceTimeZone, sameZone, zoneCity } from "../lib/timezone";
 import { useToast } from "../components/ui/Toast";
 import { BellIcon, GoogleIcon } from "../components/icons";
 import { useSession } from "../state/session";
@@ -141,6 +142,59 @@ function Section({ id, title, description, children }) {
       </div>
       <div className="set-body">{children}</div>
     </section>
+  );
+}
+
+/** The time zone K. plans in: a picker, and a shortcut to this device's. */
+function TimezoneField({ user, onChange }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const zones = allTimeZones();
+  const current = user?.timezone ?? "";
+  const device = deviceTimeZone();
+  const options = zones.includes(current) || !current ? zones : [current, ...zones];
+
+  async function change(timezone) {
+    if (!timezone || timezone === current) return;
+    setBusy(true);
+    try {
+      onChange?.(await update_timezone(timezone));
+      toast.success(`K. now plans in ${zoneCity(timezone)} time`);
+    } catch (err) {
+      toast.error(err.message || "Your time zone couldn't be changed. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!user) return "—";
+
+  return (
+    <span className="set-timezone">
+      {options.length > 0 ? (
+        <select
+          className="select"
+          aria-label="Time zone"
+          value={current}
+          disabled={busy}
+          onChange={(event) => change(event.target.value)}
+        >
+          {options.map((zone) => (
+            <option key={zone} value={zone}>
+              {zone.replace(/_/g, " ")}
+            </option>
+          ))}
+        </select>
+      ) : (
+        current
+      )}
+      {device && !sameZone(device, current) && (
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => change(device)}>
+          {busy && <Spinner small />}
+          Use this device&rsquo;s ({zoneCity(device)})
+        </button>
+      )}
+    </span>
   );
 }
 
@@ -355,7 +409,7 @@ function RoutineSkeleton() {
   );
 }
 
-export default function SettingsPage({ user, onSignOut }) {
+export default function SettingsPage({ user, onSignOut, onUserChange }) {
   const toast = useToast();
   const { setProfile: setSessionProfile } = useSession();
   const [callbackNotice, setCallbackNotice] = useState(readCallbackNotice);
@@ -613,7 +667,9 @@ export default function SettingsPage({ user, onSignOut }) {
             </div>
             <div>
               <dt>Time zone</dt>
-              <dd>{user?.timezone ?? "—"}</dd>
+              <dd>
+                <TimezoneField user={user} onChange={onUserChange} />
+              </dd>
             </div>
           </dl>
           <div className="set-actions">
