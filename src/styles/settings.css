@@ -452,3 +452,32 @@
 .length-custom.is-active .input {
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }
+
+/* Deleting the account: set apart at the end of Account, quiet until used. */
+.set-danger {
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+
+.set-danger-title {
+  font-size: var(--fs-base);
+  font-weight: 650;
+}
+
+.set-danger-text {
+  max-width: 60ch;
+  margin: var(--s-1) 0 var(--s-3);
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+}
+
+.set-danger .btn-danger-ghost {
+  margin-left: -10px;
+}
+
+.set-danger-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}

@@ -3,6 +3,9 @@ import { get_google_status, disconnect_google, start_google_connect } from "../c
 import { get_profile, update_profile } from "../components/services/profile";
 import RoutineFields, { RoutineNotes } from "../components/routine/RoutineFields";
 import { Spinner } from "../components/ui/controls";
+import Dialog from "../components/ui/Dialog";
+import PasswordInput from "../components/PasswordInput";
+import { delete_account } from "../components/services/auth";
 import { useToast } from "../components/ui/Toast";
 import { BellIcon, GoogleIcon } from "../components/icons";
 import { useSession } from "../state/session";
@@ -138,6 +141,99 @@ function Section({ id, title, description, children }) {
       </div>
       <div className="set-body">{children}</div>
     </section>
+  );
+}
+
+const DELETE_EXPLAINED =
+  "This permanently deletes your account and everything in it: your tasks, weekly series, all-day items, projects and routine. Google Calendar is disconnected, and events K. already put there stay in your calendar.";
+
+/** Delete the account, after the user confirms with their password. */
+function DeleteAccount({ onDeleted }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  function close() {
+    if (isDeleting) return;
+    setOpen(false);
+    setPassword("");
+    setError("");
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (!password || isDeleting) return;
+    setIsDeleting(true);
+    setError("");
+    try {
+      await delete_account({ password });
+      toast.success("Account deleted");
+      await onDeleted();
+    } catch (err) {
+      setError(err.status === 403 ? "That password isn't right. Try again." : err.message || "Your account couldn't be deleted. Try again.");
+      setIsDeleting(false);
+    }
+  }
+
+  return (
+    <div className="set-danger">
+      <h3 className="set-danger-title">Delete account</h3>
+      <p className="set-danger-text">{DELETE_EXPLAINED} This can't be undone.</p>
+      <button className="btn btn-danger-ghost" type="button" onClick={() => setOpen(true)}>
+        Delete account
+      </button>
+
+      {open && (
+        <Dialog
+          title="Delete your account?"
+          onClose={close}
+          width={460}
+          footer={
+            <>
+              <button type="button" className="btn btn-ghost" onClick={close} disabled={isDeleting}>
+                Cancel
+              </button>
+              <span className="spacer" />
+              <button
+                type="submit"
+                form="delete-account-form"
+                className="btn btn-danger"
+                disabled={!password || isDeleting}
+              >
+                {isDeleting && <Spinner small />}
+                {isDeleting ? "Deleting…" : "Delete account"}
+              </button>
+            </>
+          }
+        >
+          <form id="delete-account-form" className="set-danger-form" onSubmit={handleSubmit}>
+            <p className="dialog-text">{DELETE_EXPLAINED} You can't undo this.</p>
+            <div className="field">
+              <label className="field-label" htmlFor="delete-account-password">
+                Enter your password to confirm
+              </label>
+              <PasswordInput
+                id="delete-account-password"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  setError("");
+                }}
+                autoComplete="current-password"
+                describedBy={error ? "delete-account-error" : undefined}
+              />
+              {error && (
+                <p id="delete-account-error" className="field-error" role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </div>
   );
 }
 
@@ -526,6 +622,7 @@ export default function SettingsPage({ user, onSignOut }) {
               {signOutAllError}
             </p>
           )}
+          <DeleteAccount onDeleted={onSignOut} />
         </Section>
       </div>
     </main>

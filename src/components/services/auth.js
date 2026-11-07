@@ -1,4 +1,4 @@
-import { apiJson } from "../../lib/api";
+import { apiJson, jsonBody } from "../../lib/api";
 
 // Login, refresh and logout live in lib/api.js with the session itself.
 
@@ -27,4 +27,10 @@ export async function register(userData) {
 
 export function get_me() {
   return apiJson("/user/me", {}, { failure: "Loading account failed" });
+}
+
+/** Delete the account and everything in it, for good. Fails with
+ * "Incorrect password" (status 403) when the password is wrong. */
+export function delete_account({ password }) {
+  return apiJson("/user/me", jsonBody("DELETE", { password }), { failure: "Deleting your account failed" });
 }
