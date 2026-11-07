@@ -1,6 +1,6 @@
 import { CheckIcon, LockIcon, RepeatIcon } from "../icons";
-import { isOccurrence } from "../../lib/items";
-import { formatDuration, formatTimeRange } from "../../lib/time";
+import { isAllDay, isOccurrence } from "../../lib/items";
+import { formatDateKeyRange, formatDuration, formatTimeRange } from "../../lib/time";
 
 const compactTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
@@ -22,9 +22,36 @@ function describe(task, start, end) {
   return parts.join(", ");
 }
 
+function describeAllDay(task) {
+  const parts = [task.name, `${formatDateKeyRange(task.start_date, task.end_date)}, all day`];
+  if (task.fixed) parts.push("Fixed");
+  if (task.completed) parts.push("Done");
+  return parts.join(", ");
+}
+
 /** What a task shows inside its calendar block, by how much room it has. */
 export default function EventContent({ event, view }) {
   const task = event.extendedProps.task;
+
+  // All-day bars (the all-day row, and across month cells): one line, no time.
+  if (isAllDay(task) || (!task && event.allDay)) {
+    if (!task) {
+      return (
+        <span className="ev ev-all-day ev-selection">
+          <span className="ev-title">New all-day task</span>
+        </span>
+      );
+    }
+    return (
+      <span className="ev ev-all-day" title={describeAllDay(task)}>
+        <span className="ev-title">
+          <Glyphs task={task} />
+          {task.name}
+        </span>
+      </span>
+    );
+  }
+
   const start = event.start;
   const end = event.end ?? new Date(start.getTime() + 3600000);
   const minutes = (end - start) / 60000;

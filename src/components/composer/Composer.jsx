@@ -10,10 +10,11 @@ const EXAMPLES = [
 
 /**
  * Tell K. what you need to do, in your own words. Enter sends; Shift+Enter
- * starts a new line. Controlled: the parent owns ``value``.
+ * starts a new line. Controlled: the parent owns ``value``. ``answering``:
+ * K. asked a question, and what's typed here is the answer.
  */
 const Composer = forwardRef(function Composer(
-  { value, onChange, onSubmit, busy = false, autoFocus = false, showExamples = true, id = "composer" },
+  { value, onChange, onSubmit, busy = false, answering = false, autoFocus = false, showExamples = true, id = "composer" },
   ref
 ) {
   const textareaRef = useRef(null);
@@ -56,7 +57,7 @@ const Composer = forwardRef(function Composer(
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="What do you need to get done?"
+          placeholder={answering ? "Answer K.…" : "What do you need to get done?"}
           rows={1}
           autoFocus={autoFocus}
         data-autofocus={autoFocus || undefined}
@@ -70,7 +71,7 @@ const Composer = forwardRef(function Composer(
               "K. is planning. You can keep working."
             ) : (
               <>
-                <span className="kbd">Enter</span> to plan
+                <span className="kbd">Enter</span> {answering ? "to answer" : "to plan"}
                 <span className="composer-hint-extra">
                   <span className="kbd">Shift</span>
                   <span className="kbd">Enter</span> for a new line
@@ -80,12 +81,12 @@ const Composer = forwardRef(function Composer(
           </p>
           <button type="submit" className="btn btn-primary composer-send" disabled={!canSubmit}>
             {busy ? <Spinner small /> : null}
-            {busy ? "Planning" : "Plan it"}
+            {busy ? "Planning" : answering ? "Answer" : "Plan it"}
           </button>
         </div>
       </div>
 
-      {showExamples && !value && !busy && (
+      {showExamples && !answering && !value && !busy && (
         <div className="composer-examples" aria-label="Examples">
           {EXAMPLES.map((example) => (
             <button

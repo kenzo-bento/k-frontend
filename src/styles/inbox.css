@@ -456,6 +456,195 @@ button.plan-item:focus-visible {
   margin-top: var(--s-3);
 }
 
+/* What K. understood, while it plans. */
+.plan-understood {
+  margin-top: calc(-1 * var(--s-2));
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* K. asks before planning: its turn in the conversation. The ink edge
+   says K. is waiting on you, as the highlighter edge marks a finished plan. */
+.plan-question {
+  position: relative;
+  padding: var(--s-4) var(--s-4) var(--s-4) calc(var(--s-4) + 3px);
+  border-radius: var(--r-lg);
+  background: var(--canvas);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.plan-question-text {
+  /* Clear the close button. */
+  padding-right: calc(var(--control-sm) + var(--s-1));
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.plan-question .plan-quote {
+  margin-top: 3px;
+}
+
+.plan-question-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+/* Suggested answers: shaped like the composer's example chips (words you
+   could say), with an edge because these send as soon as they're chosen. */
+.plan-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+
+.plan-reply {
+  height: var(--control-sm);
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  white-space: nowrap;
+  transition: box-shadow var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.plan-reply:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.plan-reply:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.plan-reply:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--line-2), var(--ring);
+}
+
+.plan-reply:disabled {
+  color: var(--ink-3);
+}
+
+@media (hover: none) {
+  .plan-reply:hover:not(:disabled):not(:active) {
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+}
+
+/* The typed answer: a small version of the composer, same frame and focus. */
+.plan-answer {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  padding: 4px 4px 4px 0;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+
+.plan-replies + .plan-answer {
+  margin-top: var(--s-2);
+}
+
+.plan-answer:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 4px var(--hl-soft);
+}
+
+.plan-answer-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-sm);
+  padding: 0 0 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-md);
+}
+
+.plan-answer-input::placeholder {
+  color: var(--ink-3);
+}
+
+.plan-answer-input:focus-visible {
+  outline: none;
+}
+
+.plan-answer-send {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 72px;
+  height: var(--control-sm);
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.plan-answer-send:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.plan-answer-send:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.plan-answer-send:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* Nothing typed yet: present but quiet, rather than a faded ink button. */
+.plan-answer-send:disabled {
+  background: var(--sunken);
+  color: var(--ink-4);
+}
+
+.plan-answer.is-sending .plan-answer-send {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+@media (pointer: coarse) {
+  .plan-reply,
+  .plan-answer-input,
+  .plan-answer-send {
+    height: var(--control);
+  }
+
+  /* 16px so iOS doesn't zoom into the field. */
+  .plan-answer-input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .plan-question {
+    padding: var(--s-3) var(--s-3) var(--s-3) calc(var(--s-3) + 3px);
+  }
+
+  .plan-question-close {
+    top: 6px;
+    right: 6px;
+  }
+}
+
 @media (max-width: 520px) {
   .plan-item {
     grid-template-columns: 1fr;

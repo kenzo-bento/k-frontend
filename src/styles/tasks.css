@@ -262,6 +262,25 @@
   font-weight: 500;
 }
 
+/* All-day items: listed first in their day, set off from the timed plan
+   by a rule underneath. */
+.rows-all-day {
+  margin-bottom: var(--s-1);
+  padding-bottom: var(--s-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.row-all-day {
+  padding-block: 7px;
+}
+
+.row-all-day .row-start {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+
 /* The round check, ringed in the category's highlighter. */
 .check {
   position: relative;

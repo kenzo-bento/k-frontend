@@ -29,7 +29,8 @@ account's reminders.
 - **Browser / Home Screen app:** the service worker shows it (title, body,
   K. icon, badge; the reminder's tag means a repeat replaces it). A click
   focuses an open K. tab and navigates it, or opens a new window, at
-  `/calendar?task=12` or `/calendar?occurrence=3:2026-11-05`; the calendar
+  `/calendar?task=12`, `/calendar?occurrence=3:2026-11-05` or
+  `/calendar?all_day=9`; the calendar
   opens that item's sheet.
 - **iOS app in the background or closed:** iOS shows the notification; a tap
   opens the app at the item (`pushNotificationActionPerformed`).

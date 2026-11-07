@@ -1,14 +1,15 @@
 import { useState } from "react";
 import Composer from "../components/composer/Composer";
-import { PlanningStatus, PlanResult } from "../components/composer/PlanFeedback";
+import { PlanningStatus, PlanQuestion, PlanResult } from "../components/composer/PlanFeedback";
 import Agenda from "../components/tasks/Agenda";
 import DayTimeline from "../components/tasks/DayTimeline";
 import TaskSheet from "../components/tasks/TaskSheet";
+import AllDaySheet from "../components/tasks/AllDaySheet";
 import { useToast } from "../components/ui/Toast";
 import { useCalendarItems } from "../hooks/useCalendarItems";
 import { usePlanner } from "../state/planner";
 import { useSession } from "../state/session";
-import { itemKey } from "../lib/items";
+import { isAllDay, itemKey } from "../lib/items";
 import { setTaskCompleted } from "../lib/tasks";
 import { addDays, formatLongDate, formatTime, isSameDay, startOfDay } from "../lib/time";
 
@@ -45,14 +46,16 @@ export default function InboxPage({ composerRef }) {
   const planner = usePlanner();
   const { profile, navigate } = useSession();
   const [range] = useState(weekFromToday);
-  const { items, loading, error, merge, remove, reload } = useCalendarItems(range);
+  const { items, allDay, loading, error, merge, remove, reload } = useCalendarItems(range);
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(null);
   const [pending, setPending] = useState(() => new Set());
 
+  // While K. waits for an answer, what's typed is the answer.
   async function handleSubmit(prompt) {
     setDraft("");
-    await planner.submit(prompt);
+    if (planner.clarification) await planner.answer(prompt);
+    else await planner.submit(prompt);
   }
 
   async function handleToggle(task) {
@@ -77,6 +80,7 @@ export default function InboxPage({ composerRef }) {
 
   const now = new Date();
   const showFeedback = !planner.run && (planner.result || planner.error);
+  const asking = !planner.run && Boolean(planner.clarification);
 
   return (
     <main className="page inbox">
@@ -92,10 +96,18 @@ export default function InboxPage({ composerRef }) {
           onChange={setDraft}
           onSubmit={handleSubmit}
           busy={Boolean(planner.run)}
+          answering={asking}
           showExamples={!showFeedback}
         />
 
         {planner.run && <PlanningStatus run={planner.run} />}
+        {asking && (
+          <PlanQuestion
+            clarification={planner.clarification}
+            onAnswer={planner.answer}
+            onDismiss={planner.dismiss}
+          />
+        )}
         {showFeedback && (
           <PlanResult
             result={planner.result}
@@ -122,6 +134,7 @@ export default function InboxPage({ composerRef }) {
 
         <Agenda
           tasks={items}
+          allDay={allDay}
           from={range.start}
           loading={loading}
           onToggle={handleToggle}
@@ -135,15 +148,23 @@ export default function InboxPage({ composerRef }) {
         {!loading && <DayTimeline tasks={items} profile={profile} onOpen={setOpen} recentKeys={planner.recentKeys} />}
       </aside>
 
-      {open && (
-        <TaskSheet
-          task={open}
-          onClose={() => setOpen(null)}
-          onSaved={(saved) => merge([saved])}
-          onDeleted={remove}
-          onChanged={reload}
-        />
-      )}
+      {open &&
+        (isAllDay(open) ? (
+          <AllDaySheet
+            task={open}
+            onClose={() => setOpen(null)}
+            onSaved={(saved) => merge([saved])}
+            onDeleted={remove}
+          />
+        ) : (
+          <TaskSheet
+            task={open}
+            onClose={() => setOpen(null)}
+            onSaved={(saved) => merge([saved])}
+            onDeleted={remove}
+            onChanged={reload}
+          />
+        ))}
     </main>
   );
 }

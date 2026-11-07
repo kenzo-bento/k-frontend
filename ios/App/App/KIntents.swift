@@ -4,10 +4,12 @@ import Foundation
 // Siri for K. (iOS 16+; on iOS 15 the app runs without these).
 //
 // One Siri entry point, "Check in with K.": Siri asks "What's up? What can I
-// help you with?", and KRouter sends the answer to today's or tomorrow's
-// schedule, what's next, or K.'s prompt pipeline. The other intents below
-// have no Siri phrase; they stay available in the Shortcuts app (and so
-// for the Action Button) and use the same code.
+// help you with?" and the user says anything. K. itself decides what it
+// means (a question about the schedule, something to plan, or "that's
+// all"), may ask one follow-up question, and after each reply Siri asks
+// "Anything else?" until the user is done. The other intents below have no
+// Siri phrase; they stay available in the Shortcuts app (and so for the
+// Action Button).
 //
 // Intents run without opening the app: iOS launches K. in the background,
 // without the web view, and SessionStore signs the request in from the
@@ -22,7 +24,7 @@ import Foundation
 @available(iOS 16.0, *)
 struct TalkToKIntent: AppIntent {
     static var title: LocalizedStringResource = "Check In with K."
-    static var description = IntentDescription("Ask K. what's cooking today or tomorrow, or what's next, or tell it something to plan.")
+    static var description = IntentDescription("Ask K. anything about your schedule, or tell it something to plan, in your own words.")
     static var openAppWhenRun: Bool = false
     static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
@@ -36,23 +38,46 @@ struct TalkToKIntent: AppIntent {
         Summary("Check in with K.: \(\.$request)")
     }
 
+    /// Turns in one conversation, as a safety net; people say "that's all"
+    /// long before this.
+    static let maxTurns = 6
+
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let text = request.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = request.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             throw $request.needsValueError("What can I help you with?")
         }
 
-        let route = KRouter.route(text)
-        let reply: String
-        do {
-            reply = try await SiriActions.shared.reply(to: route)
-        } catch {
-            if case .prompt = route {
+        var followUp: SiriActions.FollowUp?
+        for turn in 1...Self.maxTurns {
+            let reply: SiriActions.VoiceReply
+            do {
+                reply = try await SiriActions.shared.converse(text, followUp: followUp)
+            } catch {
                 throw SiriFailure(error, timedOut: "K. is taking a while to answer. It may be starting up, so check your calendar in a minute before asking again.")
             }
-            throw SiriFailure(error, timedOut: "K. is taking too long to answer. Try again in a minute.")
+
+            let heard: String
+            switch reply {
+            case .goodbye:
+                return .result(dialog: "\(SiriActions.spoken(reply))")
+            case .question(let question, let original):
+                // K. needs an answer first: Siri asks, and the answer goes
+                // back with the question so K. reads them together.
+                heard = try await $request.requestValue(IntentDialog("\(question)"))
+                followUp = SiriActions.FollowUp(original: original.isEmpty ? text : original,
+                                                question: question, answer: heard)
+            default:
+                let said = SiriActions.spoken(reply)
+                guard turn < Self.maxTurns else { return .result(dialog: "\(said)") }
+                heard = try await $request.requestValue(IntentDialog("\(said) Anything else?"))
+                followUp = nil
+            }
+
+            text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty { return .result(dialog: "Okay. Talk soon.") }
         }
-        return .result(dialog: "\(reply)")
+        return .result(dialog: "Okay. Talk soon.")
     }
 }
 
@@ -181,7 +206,7 @@ struct GetKScheduleIntent: AppIntent {
 // MARK: - Phrases
 
 /// One Siri entry point. Every App Shortcut phrase must contain the app
-/// name (\(.applicationName): "K.", plus "K", "Kay" and "K Planner" from
+/// name (\(.applicationName): "K.", plus "Kay" and "K Planner" from
 /// Info.plist's INAlternativeAppNames), and free text can't be part of a
 /// phrase, so the request itself comes from TalkToKIntent's follow-up
 /// question. No "talk to", "tell", "call" or "message": Siri reads those

@@ -1,20 +1,34 @@
-import TaskRow from "./TaskRow";
-import { itemKey } from "../../lib/items";
-import { addDays, dayHeading, dayKey, formatDay, isSameDay, startOfDay } from "../../lib/time";
+import TaskRow, { AllDayRow } from "./TaskRow";
+import { coversDay, itemKey } from "../../lib/items";
+import { addDays, addDaysKey, dayHeading, dayKey, formatDay, fromDateKey, isSameDay, startOfDay } from "../../lib/time";
 
-function groupByDay(tasks, from) {
+// The agenda shows a week; a long all-day item is listed on each day of it.
+const AGENDA_DAYS = 7;
+
+function groupByDay(tasks, allDay, from) {
   const groups = new Map();
+  const group = (key) => {
+    if (!groups.has(key)) groups.set(key, { date: fromDateKey(key), tasks: [], allDay: [] });
+    return groups.get(key);
+  };
   // Today always has a place, even when it's empty.
-  groups.set(dayKey(from), { date: from, tasks: [] });
+  groups.set(dayKey(from), { date: from, tasks: [], allDay: [] });
 
   [...tasks]
     .filter((task) => task.start_time)
     .sort((a, b) => new Date(a.start_time) - new Date(b.start_time))
+    .forEach((task) => group(dayKey(new Date(task.start_time))).tasks.push(task));
+
+  // All-day items go on every day they cover, from ``from`` on.
+  const first = dayKey(from);
+  const last = addDaysKey(first, AGENDA_DAYS - 1);
+  [...allDay]
+    .sort((a, b) => a.start_date.localeCompare(b.start_date) || a.name.localeCompare(b.name))
     .forEach((task) => {
-      const start = new Date(task.start_time);
-      const key = dayKey(start);
-      if (!groups.has(key)) groups.set(key, { date: startOfDay(start), tasks: [] });
-      groups.get(key).tasks.push(task);
+      for (let key = task.start_date < first ? first : task.start_date; key <= last; key = addDaysKey(key, 1)) {
+        if (!coversDay(task, key)) break;
+        group(key).allDay.push(task);
+      }
     });
 
   return [...groups.values()].sort((a, b) => a.date - b.date);
@@ -51,18 +65,22 @@ function DayProgress({ done, total }) {
   );
 }
 
-/** The days from ``from``, grouped, earliest first. */
-export default function Agenda({ tasks, from, loading, onToggle, onOpen, recentKeys, pendingKeys }) {
+/**
+ * The days from ``from``, grouped, earliest first. Each day lists its
+ * all-day items (``allDay``) first, then its timed tasks. The day's
+ * progress counts timed tasks only: it measures the plan for the day.
+ */
+export default function Agenda({ tasks, allDay = [], from, loading, onToggle, onOpen, recentKeys, pendingKeys }) {
   if (loading) return <LoadingAgenda />;
 
   const now = new Date();
-  const groups = groupByDay(tasks, from);
+  const groups = groupByDay(tasks, allDay, from);
   const tomorrow = addDays(startOfDay(now), 1);
   const later = groups.filter((group) => group.date >= tomorrow);
 
   return (
     <div className="agenda">
-      {groups.map(({ date, tasks: dayTasks }) => {
+      {groups.map(({ date, tasks: dayTasks, allDay: dayAllDay }) => {
         const done = dayTasks.filter((task) => task.completed).length;
         const today = isSameDay(date, now);
 
@@ -76,10 +94,27 @@ export default function Agenda({ tasks, from, loading, onToggle, onOpen, recentK
               <DayProgress done={done} total={dayTasks.length} />
             </header>
 
+            {dayAllDay.length > 0 && (
+              <ul className="rows rows-all-day" aria-label="All day">
+                {dayAllDay.map((task) => (
+                  <AllDayRow
+                    key={itemKey(task)}
+                    task={task}
+                    onToggle={onToggle}
+                    onOpen={onOpen}
+                    isNew={recentKeys?.has(itemKey(task))}
+                    pending={pendingKeys?.has(itemKey(task))}
+                  />
+                ))}
+              </ul>
+            )}
+
             {dayTasks.length === 0 ? (
+              dayAllDay.length === 0 && (
               <p className="day-empty">
                 {later.length > 0 ? "Nothing else on today." : "Nothing planned today. Tell K. what's coming up and it will find the time."}
               </p>
+              )
             ) : (
               <ul className="rows">
                 {dayTasks.map((task) => (

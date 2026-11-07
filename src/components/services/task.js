@@ -1,25 +1,34 @@
 import { apiFetch, apiJson, jsonBody } from "../../lib/api";
 
 // /prompt streams Server-Sent Events while the agents work:
-//   event: status    data: {"stage": "characterizing"}
-//   event: complete  data: {"tasks": [...], "series": [...]}
-//   event: error     data: {"message": "..."}
+//   event: status      data: {"stage": "characterizing"}
+//   event: understood  data: {"summary": "Adding a meeting on Thursday"}
+//   event: clarify     data: {"kind", "question", "options": [{label, answer}],
+//                             "allow_free_text", "original_prompt"}
+//   event: complete    data: {"tasks": [...], "series": [...], "all_day": [...]}
+//   event: error       data: {"message": "..."}
 // EventSource can't POST or send the Authorization header, so the stream is
-// read by hand. Resolves with { items, series }: the tasks and occurrences
-// it created or changed, and the recurring series it created or changed.
-// Rejects on an error event.
+// read by hand. Resolves with { items, series, allDay }: the tasks and
+// occurrences it created or changed, the recurring series it created or
+// changed, and the all-day tasks it created or changed (kind "all_day").
+// When K. needs to ask something first, resolves with { clarification }
+// instead and nothing was saved; answer it by calling again with
+// ``followUp`` ({ original_prompt, question, answer }) and the answer as
+// ``input``. Rejects on an error event.
 //
 // apiFetch adds the access token, refreshing it first if it's about to
 // expire; a 401 arrives before the stream starts, so its refresh-and-retry
 // covers the stream too.
-export async function create_task({ input, onStatus }) {
+export async function create_task({ input, followUp, onStatus, onUnderstood }) {
   const response = await apiFetch("/prompt", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "Accept": "text/event-stream",
     },
-    body: JSON.stringify({ input }),
+    // The web app can show K.'s questions; Siri can't, so the server only
+    // asks when told it may.
+    body: JSON.stringify({ input, allow_clarification: true, ...(followUp ? { follow_up: followUp } : {}) }),
   });
 
   // Auth and validation failures happen before the stream starts and
@@ -50,9 +59,18 @@ export async function create_task({ input, onStatus }) {
 
       if (event === "status") {
         onStatus?.(data.stage);
+      } else if (event === "understood") {
+        if (data.summary) onUnderstood?.(data.summary);
+      } else if (event === "clarify") {
+        reader.cancel().catch(() => {});
+        return { clarification: { ...data, options: data.options ?? [] } };
       } else if (event === "complete") {
         reader.cancel().catch(() => {});
-        return { items: data.tasks ?? [], series: data.series ?? [] };
+        return {
+          items: data.tasks ?? [],
+          series: data.series ?? [],
+          allDay: (data.all_day ?? []).map((item) => ({ ...item, kind: "all_day" })),
+        };
       } else if (event === "error") {
         reader.cancel().catch(() => {});
         throw new Error(data.message ?? "Something went wrong while planning.");

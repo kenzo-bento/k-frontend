@@ -25,6 +25,7 @@ highlighter strokes for the work on the page.
 | Fixed commitment (K. won't move it) | Solid highlighter fill, solid edge, lock icon |
 | Flexible work K. scheduled | Lighter fill with a faint diagonal pencil hatch |
 | Recurring occurrence | Repeat icon before the title |
+| All-day item (no time; never blocks time) | A one-line bar in the all-day row (across the day cells in month view), in its category's highlighter with the same fixed/flexible fill; no time label. In the agenda, listed first in its day with "All day" in the time column |
 | Completed | Neutral grey fill, check icon, title stays readable (no strike) |
 | Just planned by K. | A yellow highlight that fades out once |
 | Asleep (outside wake–sleep from the profile) | Shaded lane background |
@@ -62,6 +63,15 @@ side `sheet`), `Toast` (provider + `useToast`), `Menu`, `Segmented`,
 
 Icon-only buttons always carry `aria-label`, and `data-tip` for the CSS
 tooltip.
+
+K.'s replies to a request sit under the composer as one card family
+(`.plan`, canvas fill), told apart by their left edge: highlighter for a
+finished plan, ink when K. asks a question, a danger fill for an error. A
+question reads as K.'s turn: the question in the display face, the request
+quoted under it, suggested answers as pills (the composer's example-chip
+shape, with an edge because they send at once), and a typed answer in a
+small composer frame with the composer's focus ring and an "Answer" button
+inside it. Dismissing is the card's × button, as on a result.
 
 ## Layout
 

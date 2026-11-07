@@ -95,10 +95,6 @@ struct SiriActions: Sendable {
             let calendar = try await userCalendar()
             let items = try await items(on: now, calendar: calendar)
             return Self.whatsNext(in: items, now: now, calendar: calendar)
-        case .prompt(let text):
-            return Self.spoken(try await tellK(text))
-        case .dismiss:
-            return "Okay."
         }
     }
 
@@ -136,6 +132,121 @@ struct SiriActions: Sendable {
             return "Done. K. planned \(ListFormatter.localizedString(byJoining: Array(names.prefix(3))))."
         case .refused:
             return "K. couldn't plan that one. Try saying it another way."
+        }
+    }
+
+    // MARK: - Check in with K. (natural language)
+
+    /// What K. said back to one spoken turn.
+    enum VoiceReply: Equatable, Sendable {
+        /// K. answered a question about the schedule.
+        case answer(String)
+        /// K. understood a request and is planning it: what it understood.
+        case planning(String)
+        /// K. finished planning within the wait: what it added or changed.
+        case done(names: [String])
+        /// K. needs an answer first ("What time is your test on Monday?").
+        case question(String, original: String)
+        /// The user is done talking ("that's all").
+        case goodbye(String)
+        /// K. couldn't do it.
+        case refused
+    }
+
+    /// The user's answer to K.'s question, sent with the next turn.
+    struct FollowUp: Equatable, Sendable {
+        let original: String
+        let question: String
+        let answer: String
+    }
+
+    /// Send one spoken turn to K. and return its first real reply.
+    ///
+    /// Everything goes to /prompt with ``channel: voice``: K. decides
+    /// whether it is a question, a plan or a goodbye. A plan keeps running
+    /// on the server after this returns (on ``understood``), so Siri can
+    /// answer within a few seconds.
+    func converse(_ text: String, followUp: FollowUp? = nil, timeout: TimeInterval = 12) async throws -> VoiceReply {
+        var body: [String: Any] = ["input": text, "allow_clarification": true, "channel": "voice"]
+        if let followUp {
+            body["follow_up"] = ["original_prompt": followUp.original, "question": followUp.question,
+                                 "answer": followUp.answer]
+        }
+        var request = URLRequest(url: api.url("prompt"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        return try await withThrowingTaskGroup(of: VoiceReply?.self) { group in
+            group.addTask { try await self.firstVoiceReply(to: request) }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+                return nil
+            }
+            defer { group.cancelAll() }  // hangs up the stream; a plan carries on
+            guard let first = try await group.next(), let reply = first else {
+                throw KAPIError.timedOut
+            }
+            return reply
+        }
+    }
+
+    private func firstVoiceReply(to request: URLRequest) async throws -> VoiceReply {
+        let (bytes, response) = try await api.bytes(for: request)
+        guard (200..<300).contains(response.statusCode) else {
+            throw KAPIError.server(response.statusCode)
+        }
+
+        var event = "message"
+        for try await line in bytes.lines {
+            if line.hasPrefix("event:") {
+                event = line.dropFirst("event:".count).trimmingCharacters(in: .whitespaces)
+                continue
+            }
+            guard line.hasPrefix("data:") else { continue }
+            let payload = Data(line.dropFirst("data:".count).utf8)
+            let json = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any] ?? [:]
+            switch event {
+            case "answer":
+                let speech = (json["speech"] as? String) ?? ""
+                return json["kind"] as? String == "dismiss" ? .goodbye(speech) : .answer(speech)
+            case "understood":
+                return .planning((json["summary"] as? String) ?? "")
+            case "clarify":
+                let question = (json["question"] as? String) ?? "Can you tell me a bit more?"
+                return .question(question, original: (json["original_prompt"] as? String) ?? "")
+            case "complete":
+                let tasks = (json["tasks"] as? [[String: Any]]) ?? []
+                let series = (json["series"] as? [[String: Any]]) ?? []
+                let allDay = (json["all_day"] as? [[String: Any]]) ?? []
+                return .done(names: (tasks + series + allDay).compactMap { $0["name"] as? String })
+            case "error":
+                return .refused
+            default:
+                continue  // progress
+            }
+        }
+        throw KAPIError.unexpected
+    }
+
+    /// What Siri says for a reply that isn't a question or a goodbye.
+    static func spoken(_ reply: VoiceReply) -> String {
+        switch reply {
+        case .answer(let speech):
+            return speech.isEmpty ? "I couldn't check your schedule just now." : speech
+        case .planning(let summary) where summary.isEmpty:
+            return spoken(TellKOutcome.accepted)
+        case .planning(let summary):
+            return "\(summary) It'll be on your calendar shortly."
+        case .done(let names):
+            return spoken(TellKOutcome.done(names: names))
+        case .refused:
+            return spoken(TellKOutcome.refused(""))
+        case .question(let question, _):
+            return question
+        case .goodbye(let speech):
+            return speech.isEmpty ? "Okay." : speech
         }
     }
 

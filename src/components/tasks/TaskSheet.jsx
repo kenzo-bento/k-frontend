@@ -64,12 +64,16 @@ function formTimes(form) {
  * delete it. With no ``task`` but a ``range`` it creates one at exactly that
  * time instead (POST /task, not the planner).
  *
+ * When creating, ``onAllDay`` (if given) adds an "All day" switch: turning
+ * it on hands the draft ({ name, start_date, end_date, category, priority,
+ * fixed }) to the parent, which swaps this sheet for the all-day one.
+ *
  * For an occurrence of a recurring task, saving or deleting first asks
  * whether the change is for this event only or the whole series; the parent
  * reloads afterwards (``onChanged``), since a series change moves many
  * occurrences at once.
  */
-export default function TaskSheet({ task: initialTask, range, onClose, onSaved, onDeleted, onCreated, onChanged }) {
+export default function TaskSheet({ task: initialTask, range, onClose, onSaved, onDeleted, onCreated, onChanged, onAllDay }) {
   const toast = useToast();
   const [task, setTask] = useState(initialTask ?? null);
   const isNew = !task;
@@ -406,6 +410,34 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
         </div>
 
         <dl className="sheet-fields">
+          {isNew && onAllDay && (
+            <div className="sheet-field">
+              <dt>All day</dt>
+              <dd>
+                <Switch
+                  checked={false}
+                  onChange={(value) =>
+                    value &&
+                    onAllDay({
+                      name: form.name.trim(),
+                      start_date: form.date,
+                      end_date: form.date,
+                      category: form.category,
+                      priority: Number(form.priority),
+                      fixed: form.fixed,
+                    })
+                  }
+                  describedBy="sheet-all-day-hint"
+                >
+                  Off
+                </Switch>
+                <p id="sheet-all-day-hint" className="field-hint sheet-hint">
+                  For the whole day, without a time. It won't take up time on your calendar.
+                </p>
+              </dd>
+            </div>
+          )}
+
           <div className="sheet-field">
             <dt>When</dt>
             <dd className="sheet-when-inputs">

@@ -470,6 +470,69 @@
   overflow: hidden;
 }
 
+/* ---------- All-day items ----------
+   A one-line bar in the all-day row above the time grid, and across the
+   day cells in month view. Same skins as timed events (category, fixed,
+   flexible, done); no time label. dayMaxEvents caps the row, so a busy
+   week shows "+n more" instead of pushing the time grid down. */
+
+.cal .cal-all-day-header {
+  border: none;
+  vertical-align: middle;
+  padding-right: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cal .cal-event.is-all-day {
+  margin-block: 1px;
+}
+
+.ev-all-day {
+  flex-direction: row;
+  align-items: center;
+  height: auto;
+  min-height: 20px;
+  padding: 2px 6px 2px 9px;
+}
+
+.ev-all-day .ev-title {
+  font-size: var(--fs-xs);
+  min-width: 0;
+}
+
+/* Month view draws timed items as chips; all-day items keep their bar. */
+.cal-dayGridMonth .cal-event.is-all-day.is-fixed {
+  background: var(--ev-fill-strong);
+  box-shadow: inset 3px 0 0 var(--ev-edge);
+  color: var(--ev-ink);
+}
+
+.cal-dayGridMonth .cal-event.is-all-day.is-flexible {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 6px,
+      color-mix(in srgb, var(--ev-edge) 16%, transparent) 6px 7px
+    ),
+    var(--ev-fill);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ev-edge) 70%, transparent);
+  color: var(--ev-ink);
+}
+
+.cal-dayGridMonth .cal-event.is-all-day.is-done {
+  background: var(--done-fill);
+  box-shadow: inset 3px 0 0 var(--done-edge);
+  color: var(--done-ink);
+}
+
+.cal-dayGridMonth .cal-event.is-all-day:hover {
+  filter: brightness(0.97) saturate(1.12);
+}
+
 /* ---------- Phones ---------- */
 
 .day-strip {

@@ -1,7 +1,9 @@
 // What a task is, in words, and the actions every view shares.
 import { modify_task } from "../components/services/task";
 import { complete_occurrence } from "../components/services/recurring";
-import { isOccurrence } from "./items";
+import { complete_all_day } from "../components/services/allDay";
+import { isAllDay, isOccurrence } from "./items";
+import { formatClock } from "./time";
 
 export const PRIORITIES = [
   { value: 5, label: "Highest" },
@@ -72,11 +74,24 @@ export function scheduleLabel(task) {
   return isOccurrence(task) ? "Flexible: K. may move single occurrences" : "Flexible: K. may reschedule it";
 }
 
+// All-day reminders go off at a time on the day (the backend's default too).
+export const ALL_DAY_REMINDER_DEFAULT = "09:00:00";
+
+/** The all-day sheet's hint: "Reminds you at 9:00 AM on Sat, Nov 14." */
+export function allDayReminderSentence(enabled, time, dateLabel) {
+  if (!enabled) return "No reminder for this.";
+  return `Reminds you at ${formatClock(time)} on ${dateLabel}.`;
+}
+
 /**
- * Check a task or occurrence off, or undo that. Resolves with the item as
- * it should now appear.
+ * Check a task, occurrence or all-day task off, or undo that. Resolves with
+ * the item as it should now appear.
  */
 export async function setTaskCompleted(task, completed) {
+  if (isAllDay(task)) {
+    const saved = await complete_all_day({ id: task.id, completed });
+    return { ...task, ...saved, kind: "all_day" };
+  }
   if (isOccurrence(task)) {
     await complete_occurrence({ item: task, completed });
     return { ...task, completed };

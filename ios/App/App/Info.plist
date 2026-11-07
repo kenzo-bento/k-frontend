@@ -26,17 +26,13 @@
 	<array>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>K</string>
-			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>kay</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
 			<string>Kay</string>
 		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>
 			<string>K Planner</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>kay planner</string>
 		</dict>
 	</array>
 	<key>KAPIBaseURL</key>

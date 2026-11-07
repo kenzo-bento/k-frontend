@@ -6,18 +6,20 @@ import interactionPlugin from "@fullcalendar/react/interaction";
 import Dialog from "../components/ui/Dialog";
 import { useToast } from "../components/ui/Toast";
 import TaskSheet from "../components/tasks/TaskSheet";
+import AllDaySheet from "../components/tasks/AllDaySheet";
 import EventContent from "../components/calendar/EventContent";
 import { CalendarToolbar, DayStrip } from "../components/calendar/CalendarToolbar";
 import { RepeatIcon } from "../components/icons";
 import { modify_task } from "../components/services/task";
 import { get_calendar } from "../components/services/calendar";
+import { get_one_all_day, modify_all_day } from "../components/services/allDay";
 import { apiJson } from "../lib/api";
 import { modify_series, move_occurrence } from "../components/services/recurring";
 import { useCalendarItems } from "../hooks/useCalendarItems";
 import { usePlanner } from "../state/planner";
 import { useSession } from "../state/session";
-import { isOccurrence, itemKey, wallClock, weekday } from "../lib/items";
-import { clockMinutes, nextHour } from "../lib/time";
+import { isAllDay, isOccurrence, itemKey, wallClock, weekday } from "../lib/items";
+import { addDays, addDaysKey, clockMinutes, fromDateKey, nextHour, toDateKey } from "../lib/time";
 
 import "@fullcalendar/react/skeleton.css";
 import "../styles/calendar.css";
@@ -76,10 +78,12 @@ export default function CalendarPage() {
   const [viewType, setViewType] = useState(INITIAL_VIEW);
   const [open, setOpen] = useState(null);
   const [creating, setCreating] = useState(null);
+  // A new all-day task's draft: { name?, start_date, end_date, ... }.
+  const [creatingAllDay, setCreatingAllDay] = useState(null);
   // A dragged occurrence waiting for "this event only / all events".
   const [pendingMove, setPendingMove] = useState(null);
   const [scrollTime] = useState(initialScrollTime);
-  const { items, loading, error, clearError, merge, remove, reload } = useCalendarItems(range);
+  const { items, allDay, loading, error, clearError, merge, remove, reload } = useCalendarItems(range);
 
   useEffect(() => {
     if (!error) return;
@@ -87,18 +91,26 @@ export default function CalendarPage() {
     clearError();
   }, [error, toast, clearError]);
 
-  // A tapped reminder links here as /calendar?task=12 or
-  // /calendar?occurrence=3:2026-11-05: go to that day and open the item.
+  // A tapped reminder links here as /calendar?task=12,
+  // /calendar?occurrence=3:2026-11-05 or /calendar?all_day=7: go to that
+  // day and open the item.
   useEffect(() => {
     async function openFromUrl() {
       const params = new URLSearchParams(window.location.search);
       const taskId = params.get("task");
       const occurrence = params.get("occurrence");
-      if (!taskId && !occurrence) return;
+      const allDayId = params.get("all_day");
+      if (!taskId && !occurrence && !allDayId) return;
       window.history.replaceState(null, "", "/calendar");
 
       try {
         let item = null;
+        if (allDayId) {
+          item = { ...(await get_one_all_day({ id: allDayId })), kind: "all_day" };
+          controller.gotoDate(fromDateKey(item.start_date));
+          setOpen(item);
+          return;
+        }
         if (taskId) {
           item = { ...(await apiJson(`/task/${encodeURIComponent(taskId)}`)), kind: "task" };
         } else {
@@ -142,8 +154,8 @@ export default function CalendarPage() {
   }, [controller]);
 
   const events = useMemo(
-    () =>
-      items
+    () => [
+      ...items
         .filter((task) => task.start_time)
         .map((task) => ({
           id: itemKey(task),
@@ -152,7 +164,18 @@ export default function CalendarPage() {
           end: task.end_time ?? undefined,
           extendedProps: { task, recent: planner.recentKeys.has(itemKey(task)) },
         })),
-    [items, planner.recentKeys]
+      // All-day ends are inclusive in the API, exclusive in FullCalendar.
+      // Local Dates, so the days stay the user's days.
+      ...allDay.map((task) => ({
+        id: itemKey(task),
+        title: task.name,
+        allDay: true,
+        start: fromDateKey(task.start_date),
+        end: fromDateKey(addDaysKey(task.end_date, 1)),
+        extendedProps: { task, recent: planner.recentKeys.has(itemKey(task)) },
+      })),
+    ],
+    [items, allDay, planner.recentKeys]
   );
 
   const businessHours = useMemo(() => wakingHours(profile), [profile]);
@@ -162,6 +185,22 @@ export default function CalendarPage() {
   async function handleMove(info) {
     const task = info.event.extendedProps.task;
     const start = info.event.start;
+
+    if (isAllDay(task)) {
+      // Dragging shifts both days; resizing moves the last day. The
+      // event's end is the day after the last one.
+      const startDate = toDateKey(start);
+      const endDate = info.event.end ? toDateKey(addDays(info.event.end, -1)) : startDate;
+      try {
+        const saved = await modify_all_day({ id: task.id, changes: { start_date: startDate, end_date: endDate } });
+        merge([{ ...task, ...saved, kind: "all_day" }]);
+      } catch (err) {
+        info.revert();
+        toast.error(err.message || "That couldn't be moved.");
+      }
+      return;
+    }
+
     const end = info.event.end ?? new Date(start.getTime() + 3600000);
 
     if (isOccurrence(task)) {
@@ -258,7 +297,12 @@ export default function CalendarPage() {
           scrollTimeReset={false}
           slotDuration="00:30:00"
           slotLabelInterval="01:00:00"
-          allDaySlot={false}
+          allDaySlot
+          allDayText="All day"
+          allDayHeaderClass="cal-all-day-header"
+          // Timed and all-day items live in different places; moving one
+          // into the other's row isn't supported.
+          eventAllow={(span, moving) => !moving || span.allDay === moving.allDay}
           nowIndicator
           expandRows={false}
           slotEventOverlap={false}
@@ -272,7 +316,15 @@ export default function CalendarPage() {
           eventResize={handleMove}
           eventClick={(info) => setOpen(info.event.extendedProps.task)}
           select={(info) => {
-            setCreating({ start: info.start, end: info.end });
+            if (info.allDay) {
+              // Month cells and the all-day row select whole days.
+              setCreatingAllDay({
+                start_date: toDateKey(info.start),
+                end_date: toDateKey(addDays(info.end, -1)),
+              });
+            } else {
+              setCreating({ start: info.start, end: info.end });
+            }
             info.view.calendar?.unselect?.();
           }}
           eventContent={(arg) => <EventContent event={arg.event} view={arg.view} />}
@@ -310,6 +362,7 @@ export default function CalendarPage() {
             if (!task) return ["cal-event", "is-selection", arg.isMirror && "is-mirror"].filter(Boolean).join(" ");
             return [
               "cal-event",
+              isAllDay(task) && "is-all-day",
               `cat-${task.category ?? "work"}`,
               task.fixed ? "is-fixed" : "is-flexible",
               task.completed && "is-done",
@@ -326,17 +379,43 @@ export default function CalendarPage() {
         />
       </div>
 
-      {open && (
+      {open &&
+        (isAllDay(open) ? (
+          <AllDaySheet
+            task={open}
+            onClose={() => setOpen(null)}
+            onSaved={(saved) => merge([saved])}
+            onDeleted={remove}
+          />
+        ) : (
+          <TaskSheet
+            task={open}
+            onClose={() => setOpen(null)}
+            onSaved={(saved) => merge([saved])}
+            onDeleted={remove}
+            onChanged={reload}
+          />
+        ))}
+
+      {creating && (
         <TaskSheet
-          task={open}
-          onClose={() => setOpen(null)}
-          onSaved={(saved) => merge([saved])}
-          onDeleted={remove}
-          onChanged={reload}
+          range={creating}
+          onClose={() => setCreating(null)}
+          onCreated={(created) => merge([created])}
+          onAllDay={(draft) => {
+            setCreating(null);
+            setCreatingAllDay(draft);
+          }}
         />
       )}
 
-      {creating && <TaskSheet range={creating} onClose={() => setCreating(null)} onCreated={(created) => merge([created])} />}
+      {creatingAllDay && (
+        <AllDaySheet
+          draft={creatingAllDay}
+          onClose={() => setCreatingAllDay(null)}
+          onCreated={(created) => merge([created])}
+        />
+      )}
 
       {pendingMove && (
         <Dialog

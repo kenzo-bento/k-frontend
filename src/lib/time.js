@@ -117,6 +117,52 @@ export function fromInputs(dateValue, timeValue) {
   return new Date(year, month - 1, day, hours, minutes);
 }
 
+// ---------- Date-only values ("YYYY-MM-DD") ----------
+// All-day tasks carry calendar dates, not instants. Never pass one to
+// ``new Date(key)``: that parses as UTC midnight and lands on the previous
+// day west of UTC. These helpers keep them in local time.
+
+/** The local "YYYY-MM-DD" of a Date. */
+export function toDateKey(date) {
+  return toDateInput(date);
+}
+
+/** Local midnight of a "YYYY-MM-DD" key. */
+export function fromDateKey(key) {
+  const [year, month, day] = String(key).split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** ``key`` shifted by ``days`` calendar days. */
+export function addDaysKey(key, days) {
+  return toDateKey(addDays(fromDateKey(key), days));
+}
+
+/** Whole calendar days from key ``a`` to key ``b`` (negative if b is earlier). */
+export function daysBetweenKeys(a, b) {
+  // Noon on both sides keeps a DST change from rounding a day away.
+  const noon = (key) => {
+    const date = fromDateKey(key);
+    date.setHours(12);
+    return date;
+  };
+  return Math.round((noon(b) - noon(a)) / 86400000);
+}
+
+const shortDateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+
+/** "Sat, Nov 14" for one day, "Nov 14 – 16" for a range of days. */
+export function formatDateKeyRange(startKey, endKey) {
+  const start = fromDateKey(startKey);
+  if (!endKey || endKey === startKey) return dayFormat.format(start);
+  const end = fromDateKey(endKey);
+  try {
+    return shortDateFormat.formatRange(start, end);
+  } catch {
+    return `${shortDateFormat.format(start)} – ${shortDateFormat.format(end)}`;
+  }
+}
+
 /** The next whole hour from now. */
 export function nextHour(now = new Date()) {
   const date = new Date(now);
