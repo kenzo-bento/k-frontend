@@ -64,6 +64,12 @@ function weekRange(start, end) {
   }
 }
 
+/** Classes for an event's start/end resize edge, or none when it can't resize. */
+function resizerClass(resizable, selected, edge) {
+  if (!resizable) return "";
+  return `cal-resizer is-${edge}${selected ? " is-touch" : ""}`;
+}
+
 function isTyping(target) {
   return target.closest?.("input, textarea, select, [contenteditable='true'], dialog");
 }
@@ -312,6 +318,18 @@ export default function CalendarPage() {
           editable
           selectable
           selectMirror
+          // Touch: hold an event briefly to pick it up (FullCalendar's
+          // default is a full second); creating by drag waits a bit longer
+          // so scrolling the day doesn't start a selection.
+          eventLongPressDelay={300}
+          selectLongPressDelay={500}
+          // Without a theme FullCalendar renders no resize handles; these
+          // classes are what make the edges exist. Touch shows a grab dot on
+          // the picked-up event; a mouse gets an invisible edge strip.
+          columnEventBeforeClass={(arg) => resizerClass(arg.isStartResizable, arg.isSelected, "start")}
+          columnEventAfterClass={(arg) => resizerClass(arg.isEndResizable, arg.isSelected, "end")}
+          rowEventBeforeClass={(arg) => resizerClass(arg.isStartResizable, arg.isSelected, "start")}
+          rowEventAfterClass={(arg) => resizerClass(arg.isEndResizable, arg.isSelected, "end")}
           eventDrop={handleMove}
           eventResize={handleMove}
           eventClick={(info) => setOpen(info.event.extendedProps.task)}
@@ -368,6 +386,7 @@ export default function CalendarPage() {
               task.completed && "is-done",
               recent && "is-new",
               arg.isMirror && "is-mirror",
+              arg.isSelected && "is-picked",
             ]
               .filter(Boolean)
               .join(" ");

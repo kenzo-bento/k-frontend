@@ -245,7 +245,13 @@
 /* ---------- Events (time grid) ---------- */
 
 .cal .cal-event {
+  position: relative;
   overflow: hidden;
+  /* A long press picks the event up; don't let iOS select its text or
+     open the callout menu instead. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   margin: 0 3px 1px 2px;
   border: none;
   border-radius: var(--r-xs);
@@ -275,6 +281,92 @@
 .cal .cal-event.is-mirror {
   box-shadow: inset 3px 0 0 var(--ev-edge), var(--shadow-float);
   opacity: 0.92;
+}
+
+/* Touch: the event a long press picked up, ready to drag or resize. */
+.cal .cal-event.is-picked {
+  box-shadow: inset 0 0 0 1.5px var(--ink), var(--shadow-float);
+}
+
+/* Resize edges. FullCalendar finds them by its own class; these only give
+   them a place and size. A mouse grabs an invisible 8px strip. */
+.cal .cal-resizer {
+  position: absolute;
+  z-index: 2;
+}
+
+.cal .cal-resizer.is-start,
+.cal .cal-resizer.is-end {
+  inset-inline: 0;
+  height: 8px;
+}
+
+.cal .cal-resizer.is-start {
+  top: 0;
+}
+
+.cal .cal-resizer.is-end {
+  bottom: 0;
+}
+
+/* Touch: a grab dot centred on the edge of the picked-up event.
+   FullCalendar pads it with a larger invisible hit area. */
+.cal .cal-resizer.is-touch {
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.cal .cal-resizer.is-touch.is-start {
+  top: 2px;
+}
+
+.cal .cal-resizer.is-touch.is-end {
+  bottom: 2px;
+}
+
+/* All-day and month rows resize sideways. */
+.cal-dayGridMonth .cal-resizer:not(.is-touch),
+.cal .is-all-day .cal-resizer:not(.is-touch) {
+  inset-inline: auto;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  height: auto;
+}
+
+.cal-dayGridMonth .cal-resizer.is-start:not(.is-touch),
+.cal .is-all-day .cal-resizer.is-start:not(.is-touch) {
+  left: 0;
+}
+
+.cal-dayGridMonth .cal-resizer.is-end:not(.is-touch),
+.cal .is-all-day .cal-resizer.is-end:not(.is-touch) {
+  right: 0;
+}
+
+.cal-dayGridMonth .cal-resizer.is-touch,
+.cal .is-all-day .cal-resizer.is-touch {
+  top: 50%;
+  left: auto;
+  margin: -5px 0 0;
+}
+
+.cal-dayGridMonth .cal-resizer.is-touch.is-start,
+.cal .is-all-day .cal-resizer.is-touch.is-start {
+  top: 50%;
+  left: 2px;
+}
+
+.cal-dayGridMonth .cal-resizer.is-touch.is-end,
+.cal .is-all-day .cal-resizer.is-touch.is-end {
+  top: 50%;
+  bottom: auto;
+  right: 2px;
 }
 
 .ev {
