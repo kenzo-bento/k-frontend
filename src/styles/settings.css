@@ -493,3 +493,44 @@
   max-width: 100%;
   min-width: 0;
 }
+
+/* What K. has learned: one row per memory, quiet until hovered. */
+.set-learned {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.set-learned li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.set-learned-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.set-learned-text p:first-child {
+  font-size: var(--fs-md);
+  color: var(--ink);
+}
+
+.set-learned-meta {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.set-learned li.is-disputed .set-learned-text p:first-child {
+  color: var(--ink-3);
+}
+
+.set-learned-empty {
+  font-size: var(--fs-md);
+  color: var(--ink-3);
+}

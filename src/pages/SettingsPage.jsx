@@ -6,6 +6,7 @@ import { Spinner } from "../components/ui/controls";
 import Dialog from "../components/ui/Dialog";
 import PasswordInput from "../components/PasswordInput";
 import { delete_account, update_timezone } from "../components/services/auth";
+import { forget_memory, list_memories } from "../components/services/memory";
 import { allTimeZones, deviceTimeZone, sameZone, zoneCity } from "../lib/timezone";
 import { useToast } from "../components/ui/Toast";
 import { BellIcon, GoogleIcon } from "../components/icons";
@@ -66,6 +67,7 @@ const SECTIONS = [
   { id: "set-notes", label: "Preferences" },
   { id: "set-reminders", label: "Reminders" },
   { id: "set-google", label: "Google Calendar" },
+  { id: "set-learned", label: "What K. learned" },
   { id: "set-account", label: "Account" },
 ];
 
@@ -142,6 +144,97 @@ function Section({ id, title, description, children }) {
       </div>
       <div className="set-body">{children}</div>
     </section>
+  );
+}
+
+const MEMORY_KINDS = {
+  explicit_preference: "You said",
+  inferred_preference: "K. noticed",
+  behavioral_observation: "K. noticed",
+  duration_observation: "How long things take",
+  temporary_circumstance: "For now",
+};
+
+function memoryMeta(memory) {
+  const parts = [MEMORY_KINDS[memory.memory_type] ?? "K. noticed"];
+  const scope = memory.scope?.activity ?? memory.scope?.category;
+  if (scope) parts.push(scope);
+  if (memory.status === "disputed") parts.push("unsure now");
+  else if (memory.memory_type !== "explicit_preference") {
+    parts.push(memory.confidence >= 0.8 ? "sure" : memory.confidence >= 0.5 ? "likely" : "a hunch so far");
+  }
+  if (memory.expires_at) {
+    parts.push(`until ${new Date(memory.expires_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`);
+  }
+  return parts.join(" · ");
+}
+
+/** What K. has learned from the user's notes, which they can make it forget. */
+function LearnedMemories() {
+  const toast = useToast();
+  const [memories, setMemories] = useState(null);
+  const [error, setError] = useState("");
+  const [forgetting, setForgetting] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    list_memories().then(
+      (data) => !cancelled && setMemories(data),
+      (err) => !cancelled && setError(err.message)
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function forget(memory) {
+    setForgetting(memory.id);
+    try {
+      await forget_memory({ id: memory.id });
+      setMemories((current) => current.filter((m) => m.id !== memory.id));
+      toast.success("K. forgot that");
+    } catch (err) {
+      toast.error(err.message || "That couldn't be forgotten. Try again.");
+    } finally {
+      setForgetting(null);
+    }
+  }
+
+  if (error) {
+    return (
+      <p className="notice notice-error" role="alert">
+        {error}
+      </p>
+    );
+  }
+  if (memories === null) return <p className="set-learned-empty">Loading…</p>;
+  if (memories.length === 0) {
+    return (
+      <p className="set-learned-empty">
+        Nothing yet. After a task, open it and tell K. how it went; what it learns shows up here.
+      </p>
+    );
+  }
+  return (
+    <ul className="set-learned">
+      {memories.map((memory) => (
+        <li key={memory.id} className={memory.status === "disputed" ? "is-disputed" : undefined}>
+          <div className="set-learned-text">
+            <p>{memory.memory_text}</p>
+            <p className="set-learned-meta">{memoryMeta(memory)}</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => forget(memory)}
+            disabled={forgetting === memory.id}
+            aria-label={`Forget: ${memory.memory_text}`}
+          >
+            {forgetting === memory.id ? <Spinner small /> : "Forget"}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -653,6 +746,14 @@ export default function SettingsPage({ user, onSignOut, onUserChange }) {
               {googleError}
             </p>
           )}
+        </Section>
+
+        <Section
+          id="set-learned"
+          title="What K. has learned"
+          description="From the notes you leave on tasks. K. treats what you said as your rules and what it noticed as hints. Forget anything that isn't right."
+        >
+          <LearnedMemories />
         </Section>
 
         <Section id="set-account" title="Account">

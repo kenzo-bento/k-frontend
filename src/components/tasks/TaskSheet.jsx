@@ -11,6 +11,7 @@ import {
   move_occurrence,
 } from "../services/recurring";
 import { CheckIcon, GoogleIcon, LockIcon, RepeatIcon, TrashIcon } from "../icons";
+import TaskFeedback from "./TaskFeedback";
 import { isOccurrence, wallClock, weekday } from "../../lib/items";
 import {
   CATEGORIES,
@@ -595,6 +596,8 @@ export default function TaskSheet({ task: initialTask, range, onClose, onSaved, 
           </p>
         )}
       </form>
+
+      {!isNew && (task.completed || new Date(task.end_time) < new Date()) && <TaskFeedback item={task} />}
     </Dialog>
   );
 }

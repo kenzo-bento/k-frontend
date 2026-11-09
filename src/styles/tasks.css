@@ -643,3 +643,56 @@
     padding-top: 0;
   }
 }
+
+/* "How did it go?" under a finished task: the user's words for K. to learn from. */
+.sheet-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+
+.sheet-feedback-title {
+  font-size: var(--fs-md);
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.sheet-feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.sheet-feedback-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.sheet-feedback-bar .field-hint {
+  margin: 0;
+}
+
+.sheet-feedback-sent {
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+}
+
+.sheet-feedback-quote {
+  display: block;
+  margin-bottom: var(--s-1);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sheet-feedback-quote::before {
+  content: "“";
+}
+
+.sheet-feedback-quote::after {
+  content: "”";
+}
